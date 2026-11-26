@@ -139,3 +139,73 @@ class Device(Base):
     fcm_token: Mapped[str] = mapped_column(String(512), unique=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class DiseaseClass(Base):
+    """Disease classification mapping for recommendations and risk modeling."""
+    __tablename__ = "disease_classes"
+    __table_args__ = (UniqueConstraint("class_name", "crop_type", name="uq_disease_class_crop"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    class_name: Mapped[str] = mapped_column(String(50), nullable=False)
+    disease_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    crop_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    symptoms: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prevention_tips: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class Recommendation(Base):
+    """Actionable disease management recommendations grouped by severity."""
+    __tablename__ = "recommendations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    disease_class_id: Mapped[int] = mapped_column(ForeignKey("disease_classes.id", ondelete="CASCADE"))
+    severity: Mapped[str] = mapped_column(String(20), nullable=False)  # low, moderate, high
+    recommendation_text: Mapped[str] = mapped_column(Text, nullable=False)
+    action_type: Mapped[str | None] = mapped_column(String(50), nullable=True)  # prune, water, space, monitor, etc.
+    ordering: Mapped[int] = mapped_column(Integer, default=0)  # Display order
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class Scan(Base):
+    """User scan records for idempotent sync and history tracking."""
+    __tablename__ = "scans"
+    __table_args__ = (
+        UniqueConstraint("scan_uuid", name="uq_scans_scan_uuid"),
+        Index("ix_scans_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    scan_uuid: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)  # Mobile-generated for idempotence
+    disease_class: Mapped[str] = mapped_column(String(50), nullable=False)
+    disease_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)  # 0-100
+    calibrated_confidence: Mapped[float] = mapped_column(Float, nullable=False)  # Temperature-scaled
+    severity: Mapped[str] = mapped_column(String(20), nullable=False)  # low, moderate, high
+    recommendations: Mapped[list] = mapped_column(JSON, default=list)  # Array of recommendation strings
+    model_version: Mapped[str] = mapped_column(String(20), nullable=False)
+    inference_time_ms: Mapped[int] = mapped_column(Integer, nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    image_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)  # SHA256
+    scan_metadata: Mapped[dict] = mapped_column(JSON, default=dict)  # {device_model, app_version, ...}
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class AuthToken(Base):
+    """JWT auth token tracking for session management."""
+    __tablename__ = "auth_tokens"
+    __table_args__ = (
+        UniqueConstraint("access_token", name="uq_auth_tokens_access"),
+        Index("ix_auth_tokens_user_id", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    access_token: Mapped[str] = mapped_column(String(500), nullable=False)
+    refresh_token: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
