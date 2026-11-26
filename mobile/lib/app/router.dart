@@ -7,6 +7,7 @@ import '../screens/detection_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/model_selection_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/result_screen.dart';
@@ -84,6 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/alerts', builder: (_, __) => const AlertsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: '/models', builder: (_, __) => const ModelSelectionScreen()),
     ],
   );
 });

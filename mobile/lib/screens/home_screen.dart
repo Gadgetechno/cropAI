@@ -37,6 +37,11 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: 'Select Model',
+            onPressed: () => context.push('/models'),
+          ),
           if (session.signedIn)
             IconButton(
               icon: const Icon(Icons.settings),
