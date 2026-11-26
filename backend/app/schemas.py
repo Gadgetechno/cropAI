@@ -259,3 +259,33 @@ class DeviceOut(ORM):
     id: uuid.UUID
     platform: str
     created_at: datetime
+
+
+# ---------- assistant ----------
+class ChatTurnIn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AssistantChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    crop_code: str = "tomato"
+    predicted_class: str | None = None
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    abstained: bool | None = None
+    risk_level: str | None = None
+    history: list[ChatTurnIn] = Field(default_factory=list, max_length=20)
+
+
+class SourceRefOut(BaseModel):
+    title: str
+    org: str
+    url: str
+
+
+class AssistantChatOut(BaseModel):
+    reply: str
+    topic: str
+    sources: list[SourceRefOut]
+    follow_up_questions: list[str]
+    disclaimer: str

@@ -1,7 +1,14 @@
 import 'image_quality.dart';
 
+enum ConfidenceTier { high, medium, low }
+
 class AbstentionDecision {
-  const AbstentionDecision({required this.topIndex, required this.confidence, required this.abstained, this.reason});
+  const AbstentionDecision({
+    required this.topIndex,
+    required this.confidence,
+    required this.abstained,
+    this.reason,
+  });
   final int topIndex;
   final double confidence;
   final bool abstained;
@@ -25,4 +32,25 @@ AbstentionDecision decideAbstention(List<double> probs, double threshold, Qualit
     reason = 'low_confidence';
   }
   return AbstentionDecision(topIndex: top, confidence: conf, abstained: reason != null, reason: reason);
+}
+
+/// 3-tier confidence classification with ambiguity check between top-1 and top-2 classes.
+ConfidenceTier confidenceTierOf({
+  required double confidence,
+  required bool abstained,
+  required List<double> probabilities,
+}) {
+  if (abstained || confidence < 0.50) return ConfidenceTier.low;
+  final sorted = [...probabilities]..sort((a, b) => b.compareTo(a));
+  final margin = sorted.length >= 2 ? sorted[0] - sorted[1] : 1.0;
+  if (confidence >= 0.75 && margin >= 0.15) return ConfidenceTier.high;
+  return ConfidenceTier.medium;
+}
+
+/// Returns top-k (index, probability) pairs sorted descending.
+List<(int, double)> topKPredictions(List<double> probabilities, {int k = 3}) {
+  final indexed = <(int, double)>[
+    for (var i = 0; i < probabilities.length; i++) (i, probabilities[i]),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  return indexed.take(k).toList();
 }

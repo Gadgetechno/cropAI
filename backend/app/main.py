@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __doc__ as _doc
-from app.api.routes import alerts, auth, diagnoses, farms, profile, risk, weather
+from app.api.routes import alerts, assistant, auth, diagnoses, farms, profile, risk, weather
 from app.core.config import get_settings
 from app.db.models import Base
 from app.db.session import SessionLocal, engine
@@ -41,7 +41,7 @@ if settings.cors_origins:
         allow_headers=["Authorization", "Content-Type"],
     )
 
-for r in (auth.router, profile.router, farms.router, diagnoses.router, weather.router, risk.router, alerts.router):
+for r in (auth.router, profile.router, farms.router, diagnoses.router, weather.router, risk.router, alerts.router, assistant.router):
     app.include_router(r, prefix=API_PREFIX)
 
 

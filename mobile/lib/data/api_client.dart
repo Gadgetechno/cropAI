@@ -118,4 +118,24 @@ class ApiClient {
     final m = _map(await _req('GET', '/diagnoses', query: {'limit': limit, if (before != null) 'before': before}));
     return (_list(m['items']), m['next_before'] as String?);
   }
+
+  // ---- assistant
+  Future<Map<String, dynamic>> assistantChat({
+    required String message,
+    String cropCode = 'tomato',
+    String? predictedClass,
+    double? confidence,
+    bool? abstained,
+    String? riskLevel,
+    List<Map<String, String>> history = const [],
+  }) async =>
+      _map(await _req('POST', '/assistant/chat', body: {
+        'message': message,
+        'crop_code': cropCode,
+        if (predictedClass != null) 'predicted_class': predictedClass,
+        if (confidence != null) 'confidence': confidence,
+        if (abstained != null) 'abstained': abstained,
+        if (riskLevel != null) 'risk_level': riskLevel,
+        'history': history,
+      }));
 }

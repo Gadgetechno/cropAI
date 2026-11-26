@@ -8,6 +8,7 @@ import '../data/local_db.dart';
 import '../data/repository.dart';
 import '../data/sync_service.dart';
 import '../domain/decision_engine.dart';
+import '../domain/knowledge_base.dart';
 import '../domain/label_map.dart';
 import '../ml/classifier.dart';
 
@@ -26,6 +27,7 @@ class AppServices {
     required this.classifier,
     required this.labels,
     required this.decisions,
+    required this.knowledgeBase,
     required this.sync,
     required this.initiallySignedIn,
   });
@@ -38,6 +40,7 @@ class AppServices {
   final Classifier classifier;
   final LabelMap labels;
   final DecisionEngine decisions;
+  final KnowledgeBase knowledgeBase;
   final SyncService sync;
   final bool initiallySignedIn;
 }
@@ -67,6 +70,7 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
   final api = ApiClient(tokens);
   final labels = await LabelMap.loadFromAssets(AppConfig.defaultCropCode);
   final decisions = await DecisionEngine.loadFromAssets();
+  final knowledgeBase = await KnowledgeBase.loadFromAssets();
   var classifier = await Classifier.load();
   if (!listEquals(classifier.meta.labels, labels.codes)) {
     classifier = Classifier.disabled(
@@ -82,6 +86,7 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
     classifier: classifier,
     labels: labels,
     decisions: decisions,
+    knowledgeBase: knowledgeBase,
     sync: sync,
     initiallySignedIn: await _hasToken(tokens),
   );

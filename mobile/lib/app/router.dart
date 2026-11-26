@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/alerts_screen.dart';
+import '../screens/assistant_screen.dart';
 import '../screens/detection_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
@@ -50,6 +51,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
           GoRoute(path: '/weather', builder: (_, __) => const WeatherScreen()),
+          GoRoute(
+            path: '/assistant',
+            builder: (_, state) => AssistantScreen(scanId: state.uri.queryParameters['scanId']),
+          ),
           GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
         ],
@@ -74,8 +79,9 @@ class _Shell extends StatelessWidget {
     final location = GoRouterState.of(context).matchedLocation;
     final index = switch (location) {
       '/weather' => 1,
-      '/history' => 2,
-      '/profile' => 3,
+      '/assistant' => 2,
+      '/history' => 3,
+      '/profile' => 4,
       _ => 0,
     };
     return Scaffold(
@@ -83,12 +89,19 @@ class _Shell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) {
-          final path = switch (i) { 1 => '/weather', 2 => '/history', 3 => '/profile', _ => '/' };
+          final path = switch (i) {
+            1 => '/weather',
+            2 => '/assistant',
+            3 => '/history',
+            4 => '/profile',
+            _ => '/',
+          };
           context.go(path);
         },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.cloud_outlined), selectedIcon: Icon(Icons.cloud), label: 'Weather'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'AI Chat'),
           NavigationDestination(icon: Icon(Icons.history), selectedIcon: Icon(Icons.history), label: 'History'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],

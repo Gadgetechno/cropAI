@@ -18,10 +18,23 @@ class DetectionScreen extends ConsumerStatefulWidget {
   ConsumerState<DetectionScreen> createState() => _DetectionScreenState();
 }
 
-class _DetectionScreenState extends ConsumerState<DetectionScreen> {
+class _DetectionScreenState extends ConsumerState<DetectionScreen> with SingleTickerProviderStateMixin {
   Uint8List? _imageBytes;
   bool _scanning = false;
   String? _error;
+  late final AnimationController _scanCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _scanCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  }
+
+  @override
+  void dispose() {
+    _scanCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -29,15 +42,22 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
       final file = await picker.pickImage(source: source, maxWidth: 2048, maxHeight: 2048, imageQuality: 90);
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      setState(() { _imageBytes = bytes; _error = null; });
+      setState(() {
+        _imageBytes = bytes;
+        _error = null;
+      });
     } catch (e) {
       setState(() => _error = 'Could not capture image: $e');
     }
   }
 
   Future<void> _scan() async {
-    if (_imageBytes == null) return;
-    setState(() { _scanning = true; _error = null; });
+    if (_imageBytes == null || _scanning) return;
+    setState(() {
+      _scanning = true;
+      _error = null;
+    });
+    _scanCtrl.repeat(reverse: true);
     try {
       final services = ref.read(servicesProvider);
       final farm = await ref.read(currentFarmProvider.future);
@@ -53,6 +73,7 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
+      _scanCtrl.stop();
       if (mounted) setState(() => _scanning = false);
     }
   }
@@ -60,45 +81,106 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan a Leaf')),
+      appBar: AppBar(title: const Text('Leaf Disease Detection')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Image preview
+            // Image preview + animated scan beam
             Container(
-              height: 300,
-              width: double.infinity,
+              height: 310,
               decoration: BoxDecoration(
-                color: AppColors.greenSoft,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.green.withAlpha(60)),
+                gradient: _imageBytes == null ? AppGradients.heroNavy : null,
+                color: _imageBytes != null ? AppColors.navy : null,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppColors.green.withAlpha(90), width: 1.5),
+                boxShadow: [
+                  BoxShadow(color: AppColors.navy.withAlpha(30), blurRadius: 16, offset: const Offset(0, 6)),
+                ],
               ),
-              child: _imageBytes != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.memory(_imageBytes!, fit: BoxFit.cover),
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.photo_camera_outlined, size: 56, color: AppColors.green.withAlpha(100)),
-                        const SizedBox(height: 12),
-                        Text('Take or select a leaf photo',
-                            style: TextStyle(color: AppColors.neutral, fontSize: 15)),
-                      ],
-                    ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_imageBytes != null)
+                      Image.memory(_imageBytes!, fit: BoxFit.cover)
+                    else
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.neonLime.withAlpha(25),
+                            ),
+                            child: const Icon(Icons.document_scanner_outlined, size: 48, color: AppColors.neonLime),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Upload or Capture a Leaf Photo',
+                            style: TextStyle(color: AppColors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Runs offline TensorFlow Lite inference on your device',
+                            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
+                          ),
+                        ],
+                      ),
+                    if (_scanning)
+                      AnimatedBuilder(
+                        animation: _scanCtrl,
+                        builder: (_, __) => Stack(
+                          children: [
+                            Container(color: AppColors.navy.withAlpha(80)),
+                            Positioned(
+                              top: _scanCtrl.value * 280,
+                              left: 0,
+                              right: 0,
+                              child: Container(
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [Colors.transparent, AppColors.neonLime, AppColors.cyan, Colors.transparent],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(color: AppColors.neonLime.withAlpha(180), blurRadius: 14, spreadRadius: 2),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(color: AppColors.neonLime),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'Analyzing leaf & image quality...',
+                                    style: TextStyle(color: AppColors.white, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Capture buttons
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _scanning ? null : () => _pickImage(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt),
+                    icon: const Icon(Icons.camera_alt_outlined),
                     label: const Text('Camera'),
                   ),
                 ),
@@ -106,66 +188,66 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _scanning ? null : () => _pickImage(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library),
+                    icon: const Icon(Icons.photo_library_outlined),
                     label: const Text('Gallery'),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
 
-            // Scan button
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _imageBytes != null && !_scanning ? _scan : null,
-                icon: _scanning
-                    ? const SizedBox(
-                        width: 20, height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70))
-                    : const Icon(Icons.search),
-                label: Text(_scanning ? 'Analyzing...' : 'Analyze Leaf'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              ),
+            FilledButton.icon(
+              onPressed: _imageBytes != null && !_scanning ? _scan : null,
+              icon: _scanning
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white),
+                    )
+                  : const Icon(Icons.biotech_outlined),
+              label: Text(_scanning ? 'Running ML Inference...' : 'Analyze Leaf'),
             ),
 
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Card(
+                color: AppColors.riskHigh.withAlpha(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_error!, style: const TextStyle(color: AppColors.riskHigh, fontSize: 13)),
+                ),
+              ),
             ],
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Framing tips
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
-                        Icon(Icons.tips_and_updates, color: AppColors.green, size: 20),
-                        const SizedBox(width: 8),
-                        Text('Photo Tips',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w600)),
+                        Icon(Icons.tips_and_updates_outlined, color: AppColors.green, size: 20),
+                        SizedBox(width: 8),
+                        Text('Tips for Accurate Detection', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    ...S.framingTips.map((t) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('• ', style: TextStyle(fontSize: 14)),
-                              Expanded(child: Text(t, style: const TextStyle(fontSize: 13))),
-                            ],
-                          ),
-                        )),
+                    for (final tip in S.framingTips)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.check_circle_outline, size: 15, color: AppColors.green),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(tip, style: const TextStyle(fontSize: 13))),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),

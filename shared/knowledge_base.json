@@ -1,0 +1,508 @@
+{
+  "version": "kb-tomato-v1.0.0",
+  "disclaimer": "Evidence-grounded agricultural extension guidance. Always verify diagnosis and local chemical approvals with your nearest Krishi Vigyan Kendra (KVK) or agricultural extension officer before applying any crop protection product.",
+  "diseases": {
+    "tomato_bacterial_spot": {
+      "disease_name": "Bacterial Spot of Tomato",
+      "affected_crops": ["Tomato", "Pepper (Capsicum)"],
+      "overview": "Bacterial spot is a widespread bacterial disease causing dark, water-soaked, greasy lesions on leaves, stems, and raised scabby spots on fruits. Severe leaf spotting leads to yellowing, defoliation, and sunscald on exposed fruit.",
+      "symptoms": [
+        "Small (1–3 mm), water-soaked circular spots on leaves that turn dark brown to black with a greasy appearance",
+        "Yellow halo often surrounding lesions on young leaves",
+        "Shot-hole appearance when necrotic centers drop out",
+        "Raised, rough, scabby brown spots on green and ripe fruits"
+      ],
+      "causes": {
+        "agent": "Xanthomonas spp. (X. vesicatoria, X. euvesicatoria, X. perforans, X. gardneri)",
+        "type": "Bacterial",
+        "environmental_conditions": "Warm temperatures (24–30 °C), high relative humidity, prolonged leaf wetness, and frequent rain or overhead irrigation.",
+        "spread": "Splashing rain or overhead irrigation water, contaminated seed/transplants, infected crop debris, and handling wet foliage or using unsterilized tools."
+      },
+      "treatment": {
+        "crop_management": [
+          "Avoid entering or pruning fields while foliage is wet to prevent rapid bacterial spread.",
+          "Switch from overhead sprinklers to drip or furrow irrigation at the plant base.",
+          "Remove and destroy severely infected lower leaves away from the field (do not compost)."
+        ],
+        "biological_or_cultural": [
+          "Copper-based bactericides or copper + mancozeb tank mixes (where locally approved) are standard suppressive protectants when applied early.",
+          "Biological antagonists such as Bacillus subtilis / Pseudomonas fluorescens formulations may help suppress foliar spread in integrated programs."
+        ],
+        "precautions": "Bacterial resistance to copper exists in some regions; consult your local KVK or extension officer for approved products, label rates, and pre-harvest intervals."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate away from tomato and pepper (solanaceous crops) for at least 2–3 years.",
+        "sanitation": "Use certified disease-free or hot-water-treated seed; sanitize stakes, trays, and pruning tools; plow under or remove crop residues after harvest.",
+        "irrigation": "Irrigate early in the day at soil level so foliage dries quickly.",
+        "resistant_varieties": "Select locally adapted cultivars with bacterial spot tolerance where available."
+      },
+      "recommendations": {
+        "immediate": "Isolate heavily affected plants, halt overhead watering, and avoid working in wet rows.",
+        "long_term": "Adopt certified seed, raised beds with mulch to prevent soil splash, and 3-year non-solanaceous rotation.",
+        "expert_trigger": "Contact your local KVK or extension officer if lesions spread rapidly across upper canopy or appear on fruit."
+      },
+      "sources": [
+        {"title": "Bacterial Spot of Tomato and Pepper", "org": "Cornell Vegetable MD Online", "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/bacterial-spot-of-tomato-and-pepper/"},
+        {"title": "Tomato Pest Management Guidelines: Bacterial Spot", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/bacterial-spot/"},
+        {"title": "Crop Protection & Disease Management in Tomato", "org": "ICAR-IIHR (Indian Institute of Horticultural Research)", "url": "https://www.iihr.res.in/"}
+      ]
+    },
+    "tomato_early_blight": {
+      "disease_name": "Early Blight of Tomato",
+      "affected_crops": ["Tomato", "Potato", "Eggplant (Brinjal)"],
+      "overview": "Early blight is a common fungal disease that typically starts on older, lower leaves and progresses upward. It is characterized by dark brown concentric rings ('target-board' or 'bullseye' spots) that cause leaf yellowing and premature defoliation.",
+      "symptoms": [
+        "Dark brown to black circular lesions on older lower leaves with distinct concentric rings",
+        "Bright yellow halo surrounding the necrotic target-like spots",
+        "Stem lesions (collar rot) on seedlings near the soil line",
+        "Dark, leathery, sunken concentric lesions near the calyx end of fruits"
+      ],
+      "causes": {
+        "agent": "Alternaria solani and Alternaria tomatophila",
+        "type": "Fungal",
+        "environmental_conditions": "Warm temperatures (24–29 °C) alternating with periods of high humidity (>85%), heavy dew, or rain.",
+        "spread": "Airborne conidia, splashing water from soil, infected plant debris, and infested seed or transplants."
+      },
+      "treatment": {
+        "crop_management": [
+          "Prune and remove infected lower leaves cleanly and dispose of them outside the field.",
+          "Apply organic or plastic mulch around the base to block soil-borne spores from splashing onto leaves.",
+          "Stake or trellis plants to improve air circulation and speed up foliage drying."
+        ],
+        "biological_or_cultural": [
+          "Maintain balanced plant nutrition (adequate nitrogen and potassium) as stressed, nutrient-deficient plants are much more susceptible.",
+          "Where approved by local extension guidance, protectant fungicides (e.g., chlorothalonil, mancozeb, or azoxystrobin-class products rotated by FRAC group) or Trichoderma-based bio-agents may be recommended."
+        ],
+        "precautions": "Rotate fungicide modes of action (FRAC groups) to prevent resistance and strictly follow product label instructions and pre-harvest intervals."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate out of tomato, potato, and brinjal for 2–3 years.",
+        "sanitation": "Remove all tomato crop residues and volunteer solanaceous weeds at the end of the season.",
+        "irrigation": "Use drip irrigation instead of overhead sprinklers; water in the morning.",
+        "resistant_varieties": "Choose early-blight tolerant tomato hybrids recommended by your regional agricultural university or KVK."
+      },
+      "recommendations": {
+        "immediate": "Remove spotted lower leaves, mulch the soil surface, and switch to base watering.",
+        "long_term": "Improve spacing, staking, and balanced fertilization alongside 3-year crop rotation.",
+        "expert_trigger": "Consult a KVK or agronomist if lesions reach the mid-to-upper canopy or stem collar rot appears."
+      },
+      "sources": [
+        {"title": "Early Blight of Tomato", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/early-blight/"},
+        {"title": "Tomato Diseases: Early Blight", "org": "TNAU Agritech Portal", "url": "https://agritech.tnau.ac.in/crop_protection/tomato_diseases.html"},
+        {"title": "PlantwisePlus Knowledge Bank: Alternaria solani", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "tomato_healthy": {
+      "disease_name": "Healthy Tomato Leaf",
+      "affected_crops": ["Tomato"],
+      "overview": "No disease symptoms were detected on the analyzed leaf image. Healthy tomato foliage exhibits uniform green coloration, turgid structure, and absence of necrotic lesions, chlorosis, mold, or curling.",
+      "symptoms": [
+        "Uniform green leaf lamina without dark spots, water-soaked lesions, or yellow halos",
+        "No visible fungal sporulation on leaf undersides",
+        "Normal leaf expansion without upward curling or mosaic mottling"
+      ],
+      "causes": {
+        "agent": "None detected (healthy tissue)",
+        "type": "Healthy",
+        "environmental_conditions": "Favourable growing conditions; continue monitoring weather risk for preventive care.",
+        "spread": "N/A"
+      },
+      "treatment": {
+        "crop_management": [
+          "No curative treatment required.",
+          "Continue routine scouting every 2–3 days, especially after rainfall, heavy dew, or temperature drops."
+        ],
+        "biological_or_cultural": [
+          "Maintain balanced NPK + micronutrient fertilization and consistent soil moisture.",
+          "Prune lower leaves touching the soil and keep plants staked for airflow."
+        ],
+        "precautions": "Avoid unnecessary preventive chemical sprays unless weather-based risk or local extension advisories indicate high disease pressure."
+      },
+      "prevention": {
+        "crop_rotation": "Plan 2–3 year rotation with non-solanaceous crops (legumes, cereals, cucurbits).",
+        "sanitation": "Keep field borders weed-free to reduce whitefly, aphid, and mite reservoirs.",
+        "irrigation": "Prefer morning drip/furrow irrigation to keep foliage dry overnight.",
+        "resistant_varieties": "Continue using certified disease-resistant hybrids suitable for your agro-climatic zone."
+      },
+      "recommendations": {
+        "immediate": "Keep monitoring lower leaves and leaf undersides during routine walks.",
+        "long_term": "Pair periodic leaf scans with CropCare AI weather risk alerts.",
+        "expert_trigger": "Re-scan immediately if new spots, wilting, or curling appear."
+      },
+      "sources": [
+        {"title": "Integrated Pest Management in Tomato", "org": "ICAR-NCIPM", "url": "https://ncipm.icar.gov.in/"},
+        {"title": "Good Agricultural Practices for Tomato", "org": "FAO", "url": "https://www.fao.org/"}
+      ]
+    },
+    "tomato_late_blight": {
+      "disease_name": "Late Blight of Tomato",
+      "affected_crops": ["Tomato", "Potato"],
+      "overview": "Late blight is a destructive oomycete (water mold) disease capable of destroying entire tomato and potato fields within days under cool, wet conditions. It produces irregular, water-soaked greasy lesions on leaves and stems with white downy growth on leaf undersides.",
+      "symptoms": [
+        "Large, irregular pale-green to dark-brown water-soaked patches on leaves",
+        "White, cottony/velvety sporulation on the underside of lesions during humid mornings",
+        "Dark brown-to-black lesions on stems and petioles causing rapid collapse",
+        "Firm, dark, greasy-brown rot on green and ripe fruits"
+      ],
+      "causes": {
+        "agent": "Phytophthora infestans",
+        "type": "Oomycete (water mold)",
+        "environmental_conditions": "Cool to moderate temperatures (10–24 °C) with relative humidity >= 90%, fog, rain, or prolonged leaf wetness.",
+        "spread": "Wind-borne sporangia traveling kilometers between fields, infected potato tubers/volunteer plants, and splashing rain."
+      },
+      "treatment": {
+        "crop_management": [
+          "Act immediately: remove and bag/destroy heavily infected plants or foliage (never leave in field or compost).",
+          "Stop overhead irrigation immediately and maximize canopy airflow."
+        ],
+        "biological_or_cultural": [
+          "Because late blight spreads explosively, contact your local KVK or extension officer urgently for locally approved oomycete-specific fungicides (note: standard copper or broad-spectrum fungicides alone may be insufficient once active).",
+          "In organic systems, preventive copper applications before infection are critical, as curative options are very limited."
+        ],
+        "precautions": "Do not apply unverified home remedies or exceed label rates. Follow local extension advisories and pre-harvest intervals strictly."
+      },
+      "prevention": {
+        "crop_rotation": "Destroy volunteer potato and tomato plants; avoid planting tomatoes near potato fields.",
+        "sanitation": "Inspect transplants carefully before planting; destroy cull piles.",
+        "irrigation": "Water strictly at soil level in the morning.",
+        "resistant_varieties": "Use late-blight resistant tomato cultivars (e.g., Ph-2 / Ph-3 gene hybrids) recommended locally."
+      },
+      "recommendations": {
+        "immediate": "Rogue out infected plants in sealed bags, check neighboring plants, and monitor weather risk daily.",
+        "long_term": "Use resistant cultivars and act early when CropCare AI flags Moderate/High late blight weather risk.",
+        "expert_trigger": "Contact a KVK or agricultural officer the same day if white sporulation is visible on leaf undersides."
+      },
+      "sources": [
+        {"title": "Late Blight of Tomato", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/late-blight/"},
+        {"title": "Late Blight Management", "org": "Cornell Vegetable MD Online", "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/late-blight/"},
+        {"title": "PlantwisePlus Knowledge Bank: Phytophthora infestans", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "tomato_leaf_mold": {
+      "disease_name": "Tomato Leaf Mold",
+      "affected_crops": ["Tomato"],
+      "overview": "Tomato leaf mold primarily affects foliage in high-humidity environments such as greenhouses, polyhouses, and densely planted humid fields. It causes pale yellow spots on upper leaf surfaces with olive-green to velvety purple-brown mold underneath.",
+      "symptoms": [
+        "Pale green to yellowish spots with indistinct margins on upper leaf surfaces",
+        "Velvety olive-green to grayish-purple fungal growth directly beneath spots on the leaf underside",
+        "Affected leaves curl, wither, and drop prematurely from lower canopy upward"
+      ],
+      "causes": {
+        "agent": "Passalora fulva (syn. Fulvia fulva / Cladosporium fulvum)",
+        "type": "Fungal",
+        "environmental_conditions": "Very high relative humidity (>85%) and moderate temperatures (20–25 °C) with poor air circulation.",
+        "spread": "Airborne conidia, splashing water, worker clothing/tools, and contaminated greenhouse structures or seed."
+      },
+      "treatment": {
+        "crop_management": [
+          "Increase ventilation in polyhouses/greenhouses (open side vents, use circulation fans) to bring humidity below 85%.",
+          "Prune lower leaves and suckers to widen spacing and improve airflow.",
+          "Remove and dispose of heavily infected leaves carefully to avoid shaking spores."
+        ],
+        "biological_or_cultural": [
+          "Avoid leaf wetting by watering at the root zone in the morning.",
+          "Where approved, targeted fungicides or bio-fungicides recommended by your local extension service can protect healthy upper foliage."
+        ],
+        "precautions": "Wear clean clothing/gloves when pruning and avoid moving directly from infected to healthy polyhouses."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate crops and sanitize greenhouse/polyhouse surfaces between seasons.",
+        "sanitation": "Remove all plant debris after harvest and use certified disease-free seed.",
+        "irrigation": "Use drip irrigation and avoid evening watering.",
+        "resistant_varieties": "Plant leaf-mold resistant tomato varieties (Cf resistance genes)."
+      },
+      "recommendations": {
+        "immediate": "Reduce canopy humidity through ventilation and pruning of lower leaves.",
+        "long_term": "Select Cf-resistant hybrids, especially for protected cultivation.",
+        "expert_trigger": "Consult an extension officer if mold spreads to upper fruiting trusses."
+      },
+      "sources": [
+        {"title": "Tomato Leaf Mold", "org": "Cornell Vegetable MD Online", "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/tomato-leaf-mold/"},
+        {"title": "Protected Cultivation Tomato Disease Management", "org": "ICAR-IIHR", "url": "https://www.iihr.res.in/"}
+      ]
+    },
+    "tomato_mosaic_virus": {
+      "disease_name": "Tomato Mosaic Virus (ToMV)",
+      "affected_crops": ["Tomato", "Pepper", "Tobacco", "Solanaceous weeds"],
+      "overview": "Tomato mosaic virus is a highly stable, mechanically transmitted viral disease causing light- and dark-green mottling (mosaic patterns), leaf distortion ('fernleaf'), and stunted growth. There is no chemical cure for infected plants.",
+      "symptoms": [
+        "Light green and dark green mottled/mosaic pattern on young leaves",
+        "Narrow, distorted, or curled 'shoestring/fernleaf' foliage",
+        "Stunted plant growth and reduced fruit set",
+        "Internal browning or uneven ripening on fruits"
+      ],
+      "causes": {
+        "agent": "Tomato mosaic virus (ToMV) / Tobacco mosaic virus (TMV)",
+        "type": "Viral (Tobamovirus)",
+        "environmental_conditions": "Can occur across all temperatures; symptoms often sharpen under fluctuating light and temperature.",
+        "spread": "Extremely contagious via mechanical contact—hands, pruning knives, stakes, clothing, contaminated seed coats, and tobacco products handled by workers."
+      },
+      "treatment": {
+        "crop_management": [
+          "There is NO chemical cure for plant viruses; antibiotics and fungicides do not work.",
+          "Carefully uproot and destroy (burn or bury away from field) confirmed symptomatic plants early to protect neighbors.",
+          "Wash hands thoroughly with soap and water or skim milk solution, and disinfect tools with 10% trisodium phosphate (TSP) or dilute bleach between plants."
+        ],
+        "biological_or_cultural": [
+          "Prohibit smoking or tobacco handling near tomato nurseries and fields."
+        ],
+        "precautions": "Handle suspect plants last during field operations so you do not carry sap to healthy rows."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate away from solanaceous crops and remove perennial solanaceous weeds.",
+        "sanitation": "Use certified virus-free or TSP-treated seed; sanitize seedling trays and stakes.",
+        "irrigation": "Maintain healthy, low-stress root zone.",
+        "resistant_varieties": "Plant ToMV-resistant tomato hybrids (Tm-2^2 gene)."
+      },
+      "recommendations": {
+        "immediate": "Rogue out isolated infected plants and enforce strict tool/hand hygiene.",
+        "long_term": "Switch to Tm-2^2 resistant hybrids for future plantings.",
+        "expert_trigger": "Contact a KVK or plant virologist if symptoms are widespread to rule out nutrient deficiency or herbicide drift."
+      },
+      "sources": [
+        {"title": "Tobacco / Tomato Mosaic Virus", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/tobacco-mosaic/"},
+        {"title": "PlantwisePlus Knowledge Bank: Tomato mosaic virus", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "tomato_septoria_leaf_spot": {
+      "disease_name": "Septoria Leaf Spot",
+      "affected_crops": ["Tomato"],
+      "overview": "Septoria leaf spot is a major fungal foliage disease of tomato that typically appears after fruit set on lower leaves. It causes numerous small circular spots with dark brown borders and tan/gray centers containing tiny black fruiting bodies.",
+      "symptoms": [
+        "Numerous small (2–3 mm) circular spots on lower leaves",
+        "Dark brown margins with light gray or tan centers",
+        "Tiny black specks (pycnidia) visible in spot centers under a hand lens",
+        "Leaves turn yellow, brown, and drop off, leaving fruit exposed to sunscald"
+      ],
+      "causes": {
+        "agent": "Septoria lycopersici",
+        "type": "Fungal",
+        "environmental_conditions": "Moderate temperatures (20–25 °C) combined with prolonged high humidity, rain, or heavy dew.",
+        "spread": "Splashing rain/irrigation water, wind-driven droplets, insects, workers, and infected tomato debris or solanaceous weeds (e.g., horsenettle, nightshade)."
+      },
+      "treatment": {
+        "crop_management": [
+          "Remove infected lower leaves promptly and dispose of them outside the field.",
+          "Mulch soil beneath plants to prevent spore splash.",
+          "Avoid working among plants when foliage is wet."
+        ],
+        "biological_or_cultural": [
+          "Stake plants to keep foliage off the ground and improve airflow.",
+          "Where approved by local extension guidelines, timely protectant fungicide sprays can halt upward progression."
+        ],
+        "precautions": "Follow label instructions and pre-harvest intervals for any approved fungicide."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate away from tomato for at least 2–3 years.",
+        "sanitation": "Destroy infected crop residues after harvest and control solanaceous weeds.",
+        "irrigation": "Use drip irrigation at the base rather than overhead watering.",
+        "resistant_varieties": "Use vigorous, well-spaced cultivars and maintain balanced fertility."
+      },
+      "recommendations": {
+        "immediate": "Strip spotted lower leaves, mulch the bed, and water at the base.",
+        "long_term": "Adopt 3-year crop rotation and strict post-harvest sanitation.",
+        "expert_trigger": "Consult your local KVK if defoliation progresses rapidly upward past the lower third of the plant."
+      },
+      "sources": [
+        {"title": "Septoria Leaf Spot of Tomato", "org": "Cornell Vegetable MD Online", "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/septoria-leaf-spot-of-tomato/"},
+        {"title": "Tomato Septoria Leaf Spot", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/septoria-leaf-spot/"}
+      ]
+    },
+    "tomato_spider_mites": {
+      "disease_name": "Two-Spotted Spider Mite Injury",
+      "affected_crops": ["Tomato", "Eggplant", "Beans", "Cucurbits", "Cotton"],
+      "overview": "Two-spotted spider mites are tiny arachnid pests (not insects or fungi) that pierce leaf cells and suck sap, thriving in hot, dry, dusty conditions. Heavy infestations cause yellow-white stippling, bronzing, fine webbing, and leaf drop.",
+      "symptoms": [
+        "Fine yellow or white pinprick stippling on upper leaf surfaces",
+        "Leaves turn bronze, silvery, or dry/papery as feeding intensifies",
+        "Silky fine webbing on leaf undersides and growing tips",
+        "Tiny moving specks visible under a 10x hand lens on the leaf underside"
+      ],
+      "causes": {
+        "agent": "Tetranychus urticae (Two-spotted spider mite)",
+        "type": "Arachnid pest (mite)",
+        "environmental_conditions": "Hot (>28 °C), dry, dusty weather and drought-stressed plants.",
+        "spread": "Wind currents, infested transplants, worker movement, and broad-spectrum insecticide sprays that kill natural predatory mites."
+      },
+      "treatment": {
+        "crop_management": [
+          "Reduce dust along field borders and ensure plants are adequately irrigated (avoid drought stress).",
+          "In small gardens/nurseries, strong water sprays directed at leaf undersides can dislodge mites."
+        ],
+        "biological_or_cultural": [
+          "Conserve or release natural enemies such as predatory mites (Phytoseiulus persimilis, Amblyseius spp.) and ladybird beetles.",
+          "Neem oil / horticultural oils or potassium salts of fatty acids (insecticidal soaps) applied thoroughly to leaf undersides can suppress populations; for severe outbreaks, consult a KVK for selective acaricides/miticides (standard insecticides often worsen mite outbreaks)."
+        ],
+        "precautions": "Avoid broad-spectrum pyrethroid or organophosphate sprays that eliminate beneficial predators and trigger mite resurgence."
+      },
+      "prevention": {
+        "crop_rotation": "Clear weeds around field margins before transplanting.",
+        "sanitation": "Inspect nursery seedlings for stippling and webbing before planting.",
+        "irrigation": "Maintain consistent soil moisture during hot, dry spells.",
+        "resistant_varieties": "Avoid excessive nitrogen fertilization, which promotes succulent mite-prone growth."
+      },
+      "recommendations": {
+        "immediate": "Check leaf undersides with a magnifier for mites/webbing and irrigate drought-stressed rows.",
+        "long_term": "Use selective IPM practices that preserve predatory mites.",
+        "expert_trigger": "Contact a KVK or entomologist if webbing appears on upper shoots or fruit."
+      },
+      "sources": [
+        {"title": "Webspinning Spider Mites on Tomato", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/webspinning-spider-mites/"},
+        {"title": "Tomato Pest Management", "org": "ICAR-NCIPM", "url": "https://ncipm.icar.gov.in/"}
+      ]
+    },
+    "tomato_target_spot": {
+      "disease_name": "Target Spot of Tomato",
+      "affected_crops": ["Tomato", "Pepper", "Cucumber", "Soybean"],
+      "overview": "Target spot is a fungal disease common in warm, humid tropical and subtropical regions. It produces brown necrotic lesions with subtle concentric rings on leaves, stems, and sunken dark lesions on fruit.",
+      "symptoms": [
+        "Small water-soaked spots on upper leaves that enlarge into light-to-dark brown circular lesions with concentric rings",
+        "Yellowing and premature drop of lower and middle leaves",
+        "Dark, sunken, crater-like lesions on green and ripe fruits"
+      ],
+      "causes": {
+        "agent": "Corynespora cassiicola",
+        "type": "Fungal",
+        "environmental_conditions": "Warm temperatures (20–30 °C), high humidity (>80%), and frequent rainfall or overhead irrigation.",
+        "spread": "Airborne conidia, splashing water, and survival on crop debris and alternative weed hosts."
+      },
+      "treatment": {
+        "crop_management": [
+          "Prune lower leaves and improve plant spacing/staking for canopy airflow.",
+          "Remove and destroy badly affected leaves and fallen fruit."
+        ],
+        "biological_or_cultural": [
+          "Avoid overhead irrigation and apply mulch to minimize soil splash.",
+          "Consult local extension guidance for approved protectant or systemic fungicides rotated by mode of action."
+        ],
+        "precautions": "Target spot closely resembles early blight; confirm with an agronomist if needed and follow label guidelines."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate away from tomato, pepper, and cucurbits for 2–3 years.",
+        "sanitation": "Deeply bury or remove crop residues immediately after final harvest.",
+        "irrigation": "Use drip irrigation in the morning.",
+        "resistant_varieties": "Use healthy certified transplants and balanced nutrition."
+      },
+      "recommendations": {
+        "immediate": "Improve airflow, remove lower infected leaves, and switch to root-zone watering.",
+        "long_term": "Maintain strict field sanitation and crop rotation.",
+        "expert_trigger": "Seek local KVK advice if fruit lesions appear."
+      },
+      "sources": [
+        {"title": "Target Spot of Tomato", "org": "UF/IFAS Extension", "url": "https://edis.ifas.ufl.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Corynespora cassiicola", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "tomato_yellow_leaf_curl_virus": {
+      "disease_name": "Tomato Yellow Leaf Curl Virus (TYLCV)",
+      "affected_crops": ["Tomato"],
+      "overview": "Tomato yellow leaf curl virus is a devastating begomovirus transmitted exclusively by the silverleaf/sweetpotato whitefly (Bemisia tabaci). Infected plants show severe stunting, upward leaf curling, yellowing of leaf margins, and flower drop.",
+      "symptoms": [
+        "Upward cupping and curling of young leaf margins ('spooning')",
+        "Yellowing (chlorosis) along leaf edges and between veins",
+        "Markedly stunted, bushy growth with shortened internodes",
+        "Severe flower drop and drastic yield loss if infected early"
+      ],
+      "causes": {
+        "agent": "Tomato yellow leaf curl virus (TYLCV, Begomovirus)",
+        "type": "Viral (vectored by Bemisia tabaci whitefly)",
+        "environmental_conditions": "Warm, dry conditions that favour rapid whitefly reproduction.",
+        "spread": "Transmitted persistently by adult whiteflies (Bemisia tabaci) and movement of infected seedlings; NOT spread by seed or casual touch."
+      },
+      "treatment": {
+        "crop_management": [
+          "There is NO cure for TYLCV once a plant is infected; fungicides do not affect viruses.",
+          "Immediately rogue out (uproot and bag/destroy) infected young plants so whiteflies do not acquire and spread the virus to healthy plants.",
+          "Install yellow sticky traps to monitor and trap adult whiteflies."
+        ],
+        "biological_or_cultural": [
+          "Grow seedlings in 40–50 mesh insect-proof net houses/nurseries.",
+          "Use reflective silver/aluminum mulch to repel whiteflies and border trap crops (e.g., maize/sorghum barriers).",
+          "Conserve natural enemies (lacewings, ladybugs, Encarsia parasitoids) and use neem-based (azadirachtin) sprays or locally approved vector-control options per KVK advice."
+        ],
+        "precautions": "Rotate insecticide classes (if vector control is advised by KVK) because Bemisia tabaci develops resistance rapidly."
+      },
+      "prevention": {
+        "crop_rotation": "Maintain a tomato-free host-free period between crops and eliminate alternate weed hosts.",
+        "sanitation": "Destroy old tomato crops immediately after harvest to stop whitefly migration.",
+        "irrigation": "Avoid water stress and excessive nitrogen.",
+        "resistant_varieties": "Plant TYLCV-resistant tomato varieties (Ty-1 / Ty-2 / Ty-3 genes) recommended by ICAR-IIHR or state agricultural universities."
+      },
+      "recommendations": {
+        "immediate": "Rogue infected plants early, deploy yellow sticky traps, and inspect leaf undersides for whiteflies.",
+        "long_term": "Use insect-proof nurseries and Ty-gene resistant cultivars.",
+        "expert_trigger": "Contact your local KVK if whitefly populations spike or >5% of plants show curling."
+      },
+      "sources": [
+        {"title": "Tomato Yellow Leaf Curl Virus", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/agriculture/tomato/tomato-yellow-leaf-curl/"},
+        {"title": "Management of Tomato Leaf Curl Virus Disease", "org": "ICAR-IIHR", "url": "https://www.iihr.res.in/"},
+        {"title": "PlantwisePlus Knowledge Bank: TYLCV", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    }
+  },
+  "general_topics": [
+    {
+      "id": "ipm_basics",
+      "title": "Integrated Pest Management (IPM) & Safe Pesticide Compliance",
+      "keywords": ["ipm", "pesticide", "spray", "chemical", "dosage", "medicine", "organic", "safe", "safety", "insecticide", "fungicide", "bactericide"],
+      "summary": "Integrated Pest Management (IPM) combines resistant varieties, crop rotation, sanitation, biological control, and weather monitoring before resorting to chemical sprays.",
+      "points": [
+        "Never apply chemical pesticides without first confirming the pest or disease cause (fungal, bacterial, viral, mite, or nutrient deficiency).",
+        "Viruses (such as TYLCV and Mosaic Virus) CANNOT be cured by fungicides or bactericides.",
+        "Always check your local Krishi Vigyan Kendra (KVK) or state agricultural university package of practices for approved chemicals, exact label dosages, and Pre-Harvest Intervals (PHI).",
+        "Wear protective gear (gloves, mask, eye protection) during mixing and spraying, spray in calm morning/evening hours, and avoid spraying during bee foraging."
+      ],
+      "sources": [
+        {"title": "National Centre for Integrated Pest Management", "org": "ICAR-NCIPM", "url": "https://ncipm.icar.gov.in/"},
+        {"title": "International Code of Conduct on Pesticide Management", "org": "FAO", "url": "https://www.fao.org/pest-and-pesticide-management/en/"}
+      ]
+    },
+    {
+      "id": "soil_nutrition",
+      "title": "Soil Health, Fertilization & Nutrient Deficiency vs. Disease",
+      "keywords": ["soil", "fertilizer", "npk", "nitrogen", "potassium", "phosphorus", "calcium", "magnesium", "yellow", "chlorosis", "nutrient", "compost", "ph", "blossom end rot"],
+      "summary": "Nutrient imbalances often mimic plant diseases and weaken plant immunity. Soil testing every 1–2 years is the most reliable basis for fertilizer planning.",
+      "points": [
+        "Target slightly acidic to neutral soil pH (6.0–6.8) for optimal tomato nutrient uptake.",
+        "Excess nitrogen creates lush, soft foliage that attracts whiteflies, mites, and foliar blights.",
+        "Adequate potassium and calcium improve cell-wall strength and reduce blossom-end rot (dark leathery rot at the fruit bottom, caused by uneven watering/calcium transport—not a pathogen).",
+        "Incorporate well-decomposed farmyard manure or vermicompost enriched with Trichoderma before transplanting."
+      ],
+      "sources": [
+        {"title": "Soil Health Card & Nutrient Management", "org": "Department of Agriculture & Farmers Welfare / ICAR", "url": "https://soilhealth.dac.gov.in/"},
+        {"title": "Tomato Production & Nutrient Guide", "org": "TNAU Agritech Portal", "url": "https://agritech.tnau.ac.in/"}
+      ]
+    },
+    {
+      "id": "irrigation_weather",
+      "title": "Irrigation Management & Weather-Driven Disease Prevention",
+      "keywords": ["water", "watering", "irrigation", "drip", "rain", "monsoon", "humidity", "wet", "weather", "blight", "forecast", "drainage"],
+      "summary": "Free moisture on leaves is the primary trigger for fungal, oomycete, and bacterial infections. Managing when and how you irrigate dramatically lowers disease pressure.",
+      "points": [
+        "Irrigate at the root zone (drip or furrow) rather than overhead sprinklers.",
+        "Water in the early morning so any splashed moisture dries before nightfall.",
+        "Ensure raised beds and good field drainage during monsoon/rainy periods to prevent root rot and collar rot.",
+        "Monitor humidity (>85–90%) and temperature bands using CropCare AI's Weather Dashboard to scout fields before outbreaks."
+      ],
+      "sources": [
+        {"title": "Water Management in Vegetable Crops", "org": "FAO", "url": "https://www.fao.org/"},
+        {"title": "Agrometeorological Advisory Services", "org": "IMD / ICAR", "url": "https://imdagrimet.gov.in/"}
+      ]
+    },
+    {
+      "id": "seed_nursery",
+      "title": "Healthy Nursery, Transplanting & Crop Rotation",
+      "keywords": ["seed", "seedling", "nursery", "transplant", "planting", "spacing", "rotation", "mulch", "staking", "pruning"],
+      "summary": "Preventing disease starts in the nursery. Clean seed, insect-proof seedling production, proper spacing, and crop rotation prevent most severe epidemics.",
+      "points": [
+        "Use certified disease-free seed and insect-proof (40–50 mesh) net houses to block whiteflies (TYLCV) and aphids.",
+        "Maintain recommended spacing (e.g., 60×45 cm or 75×60 cm depending on hybrid vigor) and stake/trellis plants to keep leaves off the soil.",
+        "Practice 2–3 year crop rotation with non-solanaceous crops (legumes, cereals, brassicas) instead of planting tomato after tomato, potato, or brinjal."
+      ],
+      "sources": [
+        {"title": "Package of Practices for Tomato", "org": "ICAR-IIHR", "url": "https://www.iihr.res.in/"},
+        {"title": "Tomato Production Guide", "org": "TNAU Agritech Portal", "url": "https://agritech.tnau.ac.in/"}
+      ]
+    }
+  ]
+}

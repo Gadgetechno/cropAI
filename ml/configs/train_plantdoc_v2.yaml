@@ -1,0 +1,37 @@
+# Experiment v2 on PlantDoc_compact: frozen ImageNetV2 backbone + regularized head to reduce overfitting on 45 train images.
+seed: 42
+crop_code: tomato
+label_map: ../shared/label_map_tomato.json
+
+data:
+  manifest: data/manifests/tomato_manifest.csv
+  image_size: 224
+  num_workers: 0
+  train_sources: [plantdoc]
+  finetune_sources: []
+
+model:
+  arch: mobilenet_v3_large
+  pretrained: true
+  dropout: 0.4
+
+train:
+  epochs_head: 20
+  epochs_full: 0
+  batch_size: 8
+  lr_head: 2.0e-3
+  lr_full: 1.0e-4
+  weight_decay: 5.0e-4
+  label_smoothing: 0.05
+  amp: false
+  class_weighting: inverse_sqrt
+  early_stop_patience: 8
+
+calibration:
+  method: temperature
+  target_selective_precision: 0.90
+  min_coverage: 0.50
+
+export:
+  model_version_prefix: tomato-mnv3l-v2
+  out_dir: artifacts/export

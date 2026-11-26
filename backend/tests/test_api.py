@@ -137,3 +137,60 @@ def test_devices_upsert_and_delete_me(client):
     assert d1["id"] == d2["id"] and "fcm_token" not in d1
     assert client.delete("/api/v1/me", headers=h).status_code == 204
     assert client.get("/api/v1/me", headers=h).status_code == 401
+
+
+def test_rag_assistant_context_and_grounding(client):
+    h = register(client)
+    # 1. Context-aware diagnosis explanation
+    r1 = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "message": "What disease is affecting my plant?",
+            "crop_code": "tomato",
+            "predicted_class": "tomato_late_blight",
+            "confidence": 0.86,
+            "abstained": False,
+            "risk_level": "high",
+        },
+        headers=h,
+    )
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["topic"] == "tomato_late_blight"
+    assert "Phytophthora infestans" in b1["reply"]
+    assert len(b1["sources"]) >= 2
+
+    # 2. Follow-up question using conversation history
+    r2 = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "message": "How can I prevent it in the future?",
+            "crop_code": "tomato",
+            "history": [
+                {"role": "user", "content": "What disease is affecting my plant?"},
+                {"role": "assistant", "content": b1["reply"]},
+            ],
+        },
+        headers=h,
+    )
+    assert r2.status_code == 200
+    assert r2.json()["topic"] == "tomato_late_blight"
+    assert "Prevention" in r2.json()["reply"]
+
+    # 3. Abstained / low confidence never forces a disease
+    r3 = client.post(
+        "/api/v1/assistant/chat",
+        json={"message": "What is wrong with my leaf?", "abstained": True, "confidence": 0.35},
+        headers=h,
+    )
+    assert r3.status_code == 200
+    assert r3.json()["topic"] == "uncertain_diagnosis"
+
+    # 4. General agricultural question
+    r4 = client.post(
+        "/api/v1/assistant/chat",
+        json={"message": "How does soil pH and NPK affect tomato health?"},
+        headers=h,
+    )
+    assert r4.status_code == 200
+    assert r4.json()["topic"] == "soil_nutrition"
