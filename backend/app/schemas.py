@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -10,6 +10,17 @@ Severity = Literal["low", "moderate", "high"]
 
 class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# ---------- errors ----------
+class ErrorResponse(BaseModel):
+    """Standard error response format."""
+
+    detail: str = Field(description="Human-readable error message")
+    error_code: str = Field(description="Machine-readable error code")
+    status_code: int = Field(description="HTTP status code")
+    request_id: str | None = Field(default=None, description="Request ID for debugging")
+    details: dict[str, Any] | None = Field(default=None, description="Additional error details")
 
 
 # ---------- auth ----------

@@ -21,7 +21,7 @@ def register(
     Returns:
         - user_id: UUID of created user
         - email: User email
-        - token: JWT access token
+        - access_token: JWT access token
         - token_expires_in: Token expiry in seconds
     """
     try:
@@ -43,7 +43,7 @@ def register(
     return {
         "user_id": str(user.id),
         "email": user.email,
-        "token": token,
+        "access_token": token,
         "token_expires_in": expires_in,
     }
 
@@ -59,7 +59,7 @@ def login(
     Returns:
         - user_id: UUID of user
         - email: User email
-        - token: JWT access token
+        - access_token: JWT access token
         - token_expires_in: Token expiry in seconds
     """
     try:
@@ -73,7 +73,7 @@ def login(
     return {
         "user_id": str(user.id),
         "email": user.email,
-        "token": token,
+        "access_token": token,
         "token_expires_in": expires_in,
     }
 
