@@ -1,47 +1,92 @@
-import uuid
+"""Authentication routes."""
 
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
-from app.api.deps import DB
-from app.core.security import DUMMY_HASH, create_access_token, hash_password, verify_password
-from app.db.models import User
-from app.schemas import LoginIn, RegisterIn, TokenOut
+from app.api.deps import get_db
+from app.schemas import LoginIn, RegisterIn, TokenOut, UserOut
+from app.services.auth_service import AuthService
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
-def _token(user: User) -> TokenOut:
-    token, expires_in = create_access_token(user.id)
-    return TokenOut(access_token=token, expires_in=expires_in)
-
-
-@router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def register(body: RegisterIn, db: DB) -> TokenOut:
-    email = body.email.lower()
-    if db.scalar(select(User.id).where(func.lower(User.email) == email)) is not None:
-        raise HTTPException(status_code=409, detail="Email already registered")
-    user = User(
-        auth_uid=f"local:{uuid.uuid4()}",
-        email=email,
-        password_hash=hash_password(body.credential),
-        display_name=body.display_name.strip(),
-        preferred_language=body.preferred_language,
-    )
-    db.add(user)
+@router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
+def register(
+    payload: RegisterIn,
+    db: Session = Depends(get_db),
+):
+    """
+    Register a new user.
+    
+    Returns:
+        - user_id: UUID of created user
+        - email: User email
+        - token: JWT access token
+        - token_expires_in: Token expiry in seconds
+    """
     try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Email already registered") from None
-    return _token(user)
+        user = AuthService.register(
+            db=db,
+            email=payload.email,
+            password=payload.credential,
+            display_name=payload.display_name,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT if "already registered" in str(e) else status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+    
+    # Generate token
+    user, token, expires_in = AuthService.login(db, payload.email, payload.credential)
+    
+    return {
+        "user_id": str(user.id),
+        "email": user.email,
+        "token": token,
+        "token_expires_in": expires_in,
+    }
 
 
-@router.post("/login", response_model=TokenOut)
-def login(body: LoginIn, db: DB) -> TokenOut:
-    user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
-    ok = verify_password(body.credential, user.password_hash if user else DUMMY_HASH)
-    if user is None or not ok:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    return _token(user)
+@router.post("/login", response_model=dict)
+def login(
+    payload: LoginIn,
+    db: Session = Depends(get_db),
+):
+    """
+    Login user and return JWT token.
+    
+    Returns:
+        - user_id: UUID of user
+        - email: User email
+        - token: JWT access token
+        - token_expires_in: Token expiry in seconds
+    """
+    try:
+        user, token, expires_in = AuthService.login(db, payload.email, payload.credential)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+    
+    return {
+        "user_id": str(user.id),
+        "email": user.email,
+        "token": token,
+        "token_expires_in": expires_in,
+    }
+
+
+@router.post("/refresh", response_model=TokenOut)
+def refresh(
+    refresh_token: str,
+    db: Session = Depends(get_db),
+):
+    """
+    Refresh JWT token (optional for MVP, users re-login after expiry).
+    """
+    raise HTTPException(
+        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        detail="Token refresh not implemented for MVP; re-login after expiry",
+    )
