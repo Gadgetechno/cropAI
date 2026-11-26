@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/providers.dart';
 import '../app/services.dart';
+import '../core/config.dart';
 import '../core/theme.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -20,7 +22,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _PageData(
       icon: Icons.camera_alt_outlined,
       title: 'Scan Crop Leaves',
-      body: 'Take a photo of a tomato leaf and get an instant AI-powered disease diagnosis — works offline.',
+      body: 'Take a photo of your crop leaf and get an instant AI-powered disease diagnosis — works offline.',
     ),
     _PageData(
       icon: Icons.cloud_outlined,
@@ -32,6 +34,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       title: 'Early Warnings',
       body: 'Receive alerts so you can take action before disease spreads.',
     ),
+    _PageData(
+      icon: Icons.agriculture_outlined,
+      title: 'Multiple Crops',
+      body: 'Scan and monitor tomato, potato, rice, and more with specialized AI models.',
+    ),
   ];
 
   @override
@@ -42,12 +49,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _done() async {
     final services = ref.read(servicesProvider);
+    final cropCode = ref.read(selectedCropCodeProvider);
     await services.prefs.setBool(prefOnboardingDone, true);
     if (mounted) context.go('/login');
   }
 
   @override
   Widget build(BuildContext context) {
+    final cropCode = ref.watch(selectedCropCodeProvider);
+    
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -57,7 +67,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 controller: _controller,
                 itemCount: _pages.length,
                 onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => _buildPage(_pages[i]),
+                itemBuilder: (_, i) {
+                  if (i == _pages.length - 1) {
+                    return _buildCropSelectionPage();
+                  }
+                  return _buildPage(_pages[i]);
+                },
               ),
             ),
             Padding(
@@ -101,6 +116,82 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  Widget _buildCropSelectionPage() {
+    final cropCode = ref.watch(selectedCropCodeProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(color: AppColors.greenSoft, shape: BoxShape.circle),
+            child: const Icon(Icons.agriculture_outlined, size: 64, color: AppColors.green),
+          ),
+          const SizedBox(height: 40),
+          Text('Select Your Crop',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          Text('Choose which crop you want to monitor',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.neutral),
+              textAlign: TextAlign.center),
+          const SizedBox(height: 32),
+          ...AppConfig.supportedCrops.map((crop) {
+            final isSelected = crop == cropCode;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: GestureDetector(
+                onTap: () {
+                  ref.read(selectedCropCodeProvider.notifier).select(crop);
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.green.withAlpha(20) : Colors.transparent,
+                    border: Border.all(
+                      color: isSelected ? AppColors.green : AppColors.greenSoft,
+                      width: isSelected ? 2 : 1,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.greenSoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          _getCropIcon(crop),
+                          size: 24,
+                          color: AppColors.green,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          AppConfig.cropDisplayNames[crop] ?? crop,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                      if (isSelected)
+                        const Icon(Icons.check_circle, color: AppColors.green, size: 24),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPage(_PageData data) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -124,6 +215,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     );
   }
+
+  IconData _getCropIcon(String crop) => switch (crop) {
+    'potato' => Icons.bug_report_outlined,
+    'rice' => Icons.grain,
+    _ => Icons.local_florist_outlined,
+  };
 }
 
 class _PageData {

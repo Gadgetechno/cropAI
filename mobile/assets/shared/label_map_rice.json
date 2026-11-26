@@ -1,0 +1,12 @@
+{
+  "crop_code": "rice",
+  "display_name": "Rice",
+  "class_map_version": "rice-v1",
+  "notes": "Rice disease classification model supporting blast, brown spot, leaf scald, and healthy leaves.",
+  "classes": [
+    {"index": 0, "code": "rice_blast", "display_name": "Blast", "is_healthy": false},
+    {"index": 1, "code": "rice_brown_spot", "display_name": "Brown spot", "is_healthy": false},
+    {"index": 2, "code": "rice_healthy", "display_name": "Healthy", "is_healthy": true},
+    {"index": 3, "code": "rice_leaf_scald", "display_name": "Leaf scald", "is_healthy": false}
+  ]
+}

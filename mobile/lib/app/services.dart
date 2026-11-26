@@ -14,6 +14,7 @@ import '../ml/classifier.dart';
 const prefOnboardingDone = 'onboarding_done';
 const prefGuestMode = 'guest_mode';
 const prefSelectedFarm = 'selected_farm_id';
+const prefSelectedCrop = 'selected_crop_code';
 
 /// Everything the app needs at runtime, created once during the splash screen.
 class AppServices {

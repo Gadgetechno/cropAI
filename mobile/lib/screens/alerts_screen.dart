@@ -13,16 +13,28 @@ class AlertsScreen extends ConsumerWidget {
     final alertsAsync = ref.watch(alertsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Early Warning Alerts')),
+      appBar: AppBar(
+        title: const Text('Early Warning Alerts', style: TextStyle(fontWeight: FontWeight.w700)),
+        surfaceTintColor: Colors.transparent,
+      ),
       body: alertsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline, size: 48, color: AppColors.riskHigh),
-              const SizedBox(height: 12),
-              Text('Could not load alerts', style: TextStyle(color: AppColors.neutral)),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.riskHigh.withAlpha(20),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.error_outline, size: 48, color: AppColors.riskHigh),
+              ),
+              const SizedBox(height: 16),
+              Text('Could not load alerts',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
               Text('$e', style: TextStyle(fontSize: 12, color: AppColors.neutral)),
             ],
           ),
@@ -31,24 +43,36 @@ class AlertsScreen extends ConsumerWidget {
           final alerts = cached.data;
           if (alerts.isEmpty) {
             return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.notifications_none, size: 64, color: AppColors.neutral.withAlpha(100)),
-                  const SizedBox(height: 12),
-                  Text('No alerts yet', style: TextStyle(color: AppColors.neutral, fontSize: 16)),
-                  const SizedBox(height: 8),
-                  Text('Weather-based disease risk alerts will appear here.',
-                      style: TextStyle(color: AppColors.neutral, fontSize: 13),
-                      textAlign: TextAlign.center),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.greenSoft,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(Icons.notifications_none,
+                          size: 56, color: AppColors.green.withAlpha(150)),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('No alerts yet',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    Text('Weather-based disease risk alerts will appear here.',
+                        style: TextStyle(color: AppColors.neutral, fontSize: 14),
+                        textAlign: TextAlign.center),
+                  ],
+                ),
               ),
             );
           }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(alertsProvider),
             child: ListView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               itemCount: alerts.length,
               itemBuilder: (_, i) => _AlertTile(alert: alerts[i], ref: ref),
             ),
@@ -76,41 +100,59 @@ class _AlertTile extends StatelessWidget {
     final isRead = alert.isRead as bool;
 
     return Card(
-      color: isRead ? null : color.withAlpha(10),
+      color: isRead ? Colors.white : color.withAlpha(12),
+      elevation: 2,
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withAlpha(25),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: color.withAlpha(25),
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: Icon(
-            severity == 'high' ? Icons.warning : Icons.info_outline,
+            severity == 'high' ? Icons.warning_amber : Icons.info_outline,
             color: color,
+            size: 24,
           ),
         ),
-        title: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
+        title: Text(message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         subtitle: Row(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: color.withAlpha(25),
+                color: color.withAlpha(20),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(S.riskLevel(severity),
-                  style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+                  style: TextStyle(
+                      color: color, fontSize: 10, fontWeight: FontWeight.w700)),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(_timeAgo(alert.createdAt),
-                style: TextStyle(fontSize: 12, color: AppColors.neutral)),
+                style: TextStyle(fontSize: 11, color: AppColors.neutral, fontWeight: FontWeight.w500)),
           ],
         ),
         trailing: isRead
             ? null
-            : IconButton(
-                icon: const Icon(Icons.done, size: 20),
-                tooltip: 'Mark as read',
-                onPressed: () async {
-                  await ref.read(repoProvider).markAlertRead(alert.id);
-                  ref.invalidate(alertsProvider);
-                },
+            : Container(
+                decoration: BoxDecoration(
+                  color: AppColors.green.withAlpha(25),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.done, size: 18, color: AppColors.green),
+                  tooltip: 'Mark as read',
+                  onPressed: () async {
+                    await ref.read(repoProvider).markAlertRead(alert.id);
+                    ref.invalidate(alertsProvider);
+                  },
+                ),
               ),
       ),
     );

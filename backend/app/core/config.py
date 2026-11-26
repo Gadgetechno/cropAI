@@ -31,6 +31,11 @@ class Settings(BaseSettings):
 
     fcm_credentials_file: str = ""
     cors_origins: list[str] = []
+    
+    # ML Model paths
+    model_path: str = "models/plant_disease_model.tflite"
+    calibration_path: str = "models/calibration.json"
+    auto_seed_crops: bool = True
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

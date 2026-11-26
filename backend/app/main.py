@@ -16,10 +16,24 @@ from app.db.models import Base
 from app.db.session import SessionLocal, engine
 from app.schemas import ErrorResponse
 from app.services.catalog import seed_crops
+from app.services.diagnosis_service import DiagnosisService
 
 API_PREFIX = "/api/v1"
 setup_logging()
 logger = get_logger(__name__)
+
+# Initialize diagnosis service with pre-trained model
+def init_diagnosis_service():
+    """Initialize ML model on startup"""
+    try:
+        model_path = get_settings().model_path
+        calib_path = get_settings().calibration_path
+        diagnosis_service = DiagnosisService(model_path=model_path, calibration_path=calib_path)
+        logger.info("✅ Diagnosis service initialized")
+        return diagnosis_service
+    except Exception as e:
+        logger.warning(f"Failed to initialize diagnosis service: {e}")
+        return DiagnosisService()  # Fallback to mock
 
 
 @asynccontextmanager

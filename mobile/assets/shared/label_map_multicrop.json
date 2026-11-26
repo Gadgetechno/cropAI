@@ -1,0 +1,24 @@
+{
+  "crop_code": "multicrop",
+  "display_name": "Multi-Crop (Tomato, Potato, Rice)",
+  "class_map_version": "multicrop-v1",
+  "notes": "Unified model supporting multiple crops: tomato, potato, and rice disease detection. Covers common diseases for each crop from PlantVillage dataset.",
+  "classes": [
+    {"index": 0, "code": "tomato_bacterial_spot", "display_name": "Tomato: Bacterial spot", "is_healthy": false},
+    {"index": 1, "code": "tomato_early_blight", "display_name": "Tomato: Early blight", "is_healthy": false},
+    {"index": 2, "code": "tomato_healthy", "display_name": "Tomato: Healthy", "is_healthy": true},
+    {"index": 3, "code": "tomato_late_blight", "display_name": "Tomato: Late blight", "is_healthy": false},
+    {"index": 4, "code": "tomato_leaf_mold", "display_name": "Tomato: Leaf mold", "is_healthy": false},
+    {"index": 5, "code": "tomato_mosaic_virus", "display_name": "Tomato: Mosaic virus", "is_healthy": false},
+    {"index": 6, "code": "tomato_septoria_leaf_spot", "display_name": "Tomato: Septoria leaf spot", "is_healthy": false},
+    {"index": 7, "code": "tomato_spider_mites", "display_name": "Tomato: Spider mites", "is_healthy": false},
+    {"index": 8, "code": "tomato_target_spot", "display_name": "Tomato: Target spot", "is_healthy": false},
+    {"index": 9, "code": "tomato_yellow_leaf_curl_virus", "display_name": "Tomato: Yellow leaf curl virus", "is_healthy": false},
+    {"index": 10, "code": "potato_early_blight", "display_name": "Potato: Early blight", "is_healthy": false},
+    {"index": 11, "code": "potato_healthy", "display_name": "Potato: Healthy", "is_healthy": true},
+    {"index": 12, "code": "potato_late_blight", "display_name": "Potato: Late blight", "is_healthy": false},
+    {"index": 13, "code": "rice_brown_spot", "display_name": "Rice: Brown spot", "is_healthy": false},
+    {"index": 14, "code": "rice_healthy", "display_name": "Rice: Healthy", "is_healthy": true},
+    {"index": 15, "code": "rice_leaf_blast", "display_name": "Rice: Leaf blast", "is_healthy": false}
+  ]
+}

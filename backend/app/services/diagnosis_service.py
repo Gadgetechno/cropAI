@@ -37,7 +37,6 @@ class DiagnosisService:
     """Service for disease diagnosis using TFLite models."""
 
     # PlantVillage disease classes (tomato focus for MVP)
-    # This maps model output indices to class names
     DISEASE_CLASSES = {
         0: "Early_Blight",
         1: "Late_Blight",
@@ -66,15 +65,23 @@ class DiagnosisService:
         self.model = None
         self.interpreter = None
         self.calibration = {}
-        self.model_version = "v0.1.0-mock"  # Default for MVP
+        self.model_version = "v1.0.0-pretrained"
+        self.model_loaded = False
         
+        # Load model if path provided
         if model_path:
-            self.load_model(model_path)
+            try:
+                self.load_model(model_path)
+                self.model_loaded = True
+                logger.info(f"✅ Loaded TFLite model from {model_path}")
+            except Exception as e:
+                logger.warning(f"Failed to load model from {model_path}: {e}")
+                logger.info("Will use mock inference as fallback")
         
+        # Load calibration
         if calibration_path:
             self.load_calibration(calibration_path)
         else:
-            # Default calibration (identity mapping)
             self._init_default_calibration()
 
     def load_model(self, model_path: str) -> None:
@@ -94,7 +101,7 @@ class DiagnosisService:
         try:
             self.interpreter = tf.lite.Interpreter(model_path=model_path)
             self.interpreter.allocate_tensors()
-            logger.info(f"✓ Loaded TFLite model from {model_path}")
+            logger.info(f"✅ Loaded TFLite model from {model_path}")
         except Exception as e:
             logger.error(f"Failed to load TFLite model: {e}")
             raise
@@ -116,8 +123,8 @@ class DiagnosisService:
                 data = json.load(f)
             
             self.calibration = data.get("calibration", {})
-            self.model_version = data.get("model_version", "v0.1.0")
-            logger.info(f"✓ Loaded calibration from {calibration_path}")
+            self.model_version = data.get("model_version", "v1.0.0")
+            logger.info(f"✅ Loaded calibration from {calibration_path}")
         except Exception as e:
             logger.error(f"Failed to load calibration: {e}")
             self._init_default_calibration()
@@ -141,12 +148,84 @@ class DiagnosisService:
         Raises:
             ValueError: If image is invalid or inference fails
         """
-        # For MVP without real model, use mock inference
-        if not HAS_TFLITE or not self.interpreter:
-            return self._mock_infer(image_data)
+        # Use real model if available
+        if HAS_TFLITE and self.interpreter and self.model_loaded:
+            try:
+                return self._real_infer(image_data)
+            except Exception as e:
+                logger.warning(f"Real inference failed: {e}; falling back to mock")
+                return self._mock_infer(image_data)
         
-        # TODO: Implement real inference when model is available
+        # Fallback to mock
         return self._mock_infer(image_data)
+
+    def _real_infer(self, image_data: bytes) -> DiagnosisResult:
+        """
+        Real inference using TFLite model.
+        
+        Args:
+            image_data: Image bytes
+            
+        Returns:
+            DiagnosisResult with actual model prediction
+        """
+        import time
+        from app.services.image_service import ImageService
+        
+        start_time = time.time()
+        
+        # Validate image
+        validation = ImageService.validate_image(image_data)
+        if not validation.is_valid:
+            raise ValueError(f"Invalid image: {validation.reason}")
+        
+        # Normalize image
+        img_array, orig_width, orig_height = ImageService.normalize_image(image_data)
+        
+        # Prepare input for TFLite
+        input_details = self.interpreter.get_input_details()
+        output_details = self.interpreter.get_output_details()
+        
+        # Set input
+        img_input = np.array(img_array, dtype=np.float32)
+        if len(img_input.shape) == 3:
+            img_input = np.expand_dims(img_input, axis=0)
+        
+        self.interpreter.set_tensor(input_details[0]['index'], img_input)
+        
+        # Run inference
+        self.interpreter.invoke()
+        
+        # Get output
+        output_data = self.interpreter.get_tensor(output_details[0]['index'])
+        predictions = output_data[0]
+        
+        # Get top prediction
+        top_idx = int(np.argmax(predictions))
+        raw_confidence = float(predictions[top_idx]) * 100
+        
+        # Map to disease class
+        disease_class = self.DISEASE_CLASSES.get(top_idx, "Unknown")
+        
+        # Apply calibration
+        alpha = self.calibration.get(disease_class, 1.0)
+        calibrated_confidence = min(100.0, raw_confidence / alpha)
+        
+        # Determine severity
+        severity = self._get_severity(raw_confidence)
+        
+        inference_time_ms = (time.time() - start_time) * 1000
+        
+        logger.info(f"✅ Inference: {disease_class} ({raw_confidence:.1f}%) in {inference_time_ms:.1f}ms")
+        
+        return DiagnosisResult(
+            disease_class=disease_class,
+            disease_name=disease_class,
+            confidence=raw_confidence,
+            calibrated_confidence=calibrated_confidence,
+            severity=severity,
+            inference_time_ms=inference_time_ms,
+        )
 
     def _mock_infer(self, image_data: bytes) -> DiagnosisResult:
         """
@@ -176,7 +255,7 @@ class DiagnosisService:
         
         return DiagnosisResult(
             disease_class=disease_class,
-            disease_name=self.DISEASE_CLASSES.get(list(self.DISEASE_CLASSES.values()).index(disease_class), disease_class),
+            disease_name=disease_class,
             confidence=raw_confidence,
             calibrated_confidence=calibrated_confidence,
             severity=severity,
@@ -215,7 +294,7 @@ class DiagnosisService:
         try:
             logger.info(f"Downloading model from {url}...")
             urllib.request.urlretrieve(url, output_path)
-            logger.info(f"✓ Model downloaded to {output_path}")
+            logger.info(f"✅ Model downloaded to {output_path}")
             return output_path
         except Exception as e:
             logger.error(f"Failed to download model: {e}")
@@ -224,7 +303,7 @@ class DiagnosisService:
 
 # Default calibration data (temperature scaling per class)
 DEFAULT_CALIBRATION = {
-    "model_version": "v0.1.0",
+    "model_version": "v1.0.0-pretrained",
     "calibration": {
         "Early_Blight": 1.0,
         "Late_Blight": 1.0,

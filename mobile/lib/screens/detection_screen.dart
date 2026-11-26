@@ -60,37 +60,72 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan a Leaf')),
+      appBar: AppBar(
+        title: const Text('Leaf Scanner', style: TextStyle(fontWeight: FontWeight.w700)),
+        surfaceTintColor: Colors.transparent,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // Image preview
+            // Image preview with frame
             Container(
-              height: 300,
+              height: 320,
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.greenSoft,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.green.withAlpha(60)),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.green.withAlpha(80), width: 2),
               ),
               child: _imageBytes != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.memory(_imageBytes!, fit: BoxFit.cover),
+                  ? Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Image.memory(_imageBytes!, fit: BoxFit.cover),
+                        ),
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withAlpha(180),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.all(6),
+                            child: GestureDetector(
+                              onTap: () => setState(() => _imageBytes = null),
+                              child: const Icon(Icons.close, color: Colors.white, size: 20),
+                            ),
+                          ),
+                        ),
+                      ],
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.photo_camera_outlined, size: 56, color: AppColors.green.withAlpha(100)),
-                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.green.withAlpha(20),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(Icons.photo_camera_outlined,
+                              size: 56, color: AppColors.green.withAlpha(150)),
+                        ),
+                        const SizedBox(height: 16),
                         Text('Take or select a leaf photo',
-                            style: TextStyle(color: AppColors.neutral, fontSize: 15)),
+                            style: const TextStyle(
+                                color: AppColors.ink, fontSize: 16, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 6),
+                        Text('Get the best results with good lighting and focus',
+                            style: TextStyle(color: AppColors.neutral, fontSize: 13),
+                            textAlign: TextAlign.center),
                       ],
                     ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
             // Capture buttons
             Row(
@@ -98,47 +133,73 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _scanning ? null : () => _pickImage(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt),
-                    label: const Text('Camera'),
+                    icon: const Icon(Icons.camera_alt, size: 20),
+                    label: const Text('Camera', style: TextStyle(fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _scanning ? null : () => _pickImage(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library),
-                    label: const Text('Gallery'),
+                    icon: const Icon(Icons.photo_library, size: 20),
+                    label: const Text('Gallery', style: TextStyle(fontWeight: FontWeight.w600)),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Scan button
+            // Analyze button
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _imageBytes != null && !_scanning ? _scan : null,
                 icon: _scanning
                     ? const SizedBox(
-                        width: 20, height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70))
-                    : const Icon(Icons.search),
-                label: Text(_scanning ? 'Analyzing...' : 'Analyze Leaf'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white70)))
+                    : const Icon(Icons.search, size: 20),
+                label: Text(_scanning ? 'Analyzing...' : 'Analyze Leaf',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               ),
             ),
 
             if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.error.withAlpha(20),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.error.withAlpha(60),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline,
+                        color: Theme.of(context).colorScheme.error, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_error!,
+                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
+                    ),
+                  ],
+                ),
+              ),
             ],
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
 
-            // Framing tips
+            // Framing tips card
             Card(
+              color: Colors.white,
+              elevation: 2,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -146,23 +207,32 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.tips_and_updates, color: AppColors.green, size: 20),
-                        const SizedBox(width: 8),
-                        Text('Photo Tips',
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.greenSoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.tips_and_updates, color: AppColors.green, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Text('Photo Tips for Best Results',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w600)),
+                                ?.copyWith(fontWeight: FontWeight.w700)),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    ...S.framingTips.map((t) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
+                    const SizedBox(height: 12),
+                    ...S.framingTips.take(4).map((t) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('• ', style: TextStyle(fontSize: 14)),
-                              Expanded(child: Text(t, style: const TextStyle(fontSize: 13))),
+                              const Text('✓ ',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.green)),
+                              Expanded(
+                                  child: Text(t, style: const TextStyle(fontSize: 13, height: 1.4))),
                             ],
                           ),
                         )),

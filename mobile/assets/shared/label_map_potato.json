@@ -1,0 +1,12 @@
+{
+  "crop_code": "potato",
+  "display_name": "Potato",
+  "class_map_version": "potato-v1",
+  "notes": "Potato disease classification model supporting early blight, late blight, and healthy leaves.",
+  "classes": [
+    {"index": 0, "code": "potato_early_blight", "display_name": "Early blight", "is_healthy": false},
+    {"index": 1, "code": "potato_healthy", "display_name": "Healthy", "is_healthy": true},
+    {"index": 2, "code": "potato_late_blight", "display_name": "Late blight", "is_healthy": false},
+    {"index": 3, "code": "potato_leaf_damage", "display_name": "Leaf damage", "is_healthy": false}
+  ]
+}

@@ -1,11 +1,26 @@
 class AppConfig {
-  /// Override at build time, e.g.
-  ///   flutter run --dart-define=API_BASE_URL=https://api.example.org
-  /// The default targets a backend on the host machine from the Android emulator (debug builds only;
-  /// release builds must use HTTPS).
-  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
-
+  /// Backend API URL (provided by Render/Railway deployment)
+  /// For local testing: http://10.0.2.2:8000 (Android emulator)
+  /// For production: https://your-app-name.onrender.com
+  static const apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://cropai-lby9.onrender.com',
+  );
+  
+  /// Supabase credentials
+  static const supabaseUrl = 'https://pcdkcqctkfgpoknjsiet.supabase.co';
+  static const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjZGtjcWN0a2ZncG9rbmpzaWV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEzNzMxMTAsImV4cCI6MjA3Njk0OTExMH0._VMuAuo6JOxXw048rKstwdWQNyzzdFVOnXZs9Ei_jJ8';  
+  
   static const defaultCropCode = 'tomato';
+
+  /// Supported crops in the app
+  static const supportedCrops = ['tomato', 'potato', 'rice'];
+  
+  static const cropDisplayNames = {
+    'tomato': 'Tomato',
+    'potato': 'Potato',
+    'rice': 'Rice',
+  };
 
   /// Client-side staleness, in addition to the server's own `stale` flag.
   static const weatherStaleAfter = Duration(hours: 3);

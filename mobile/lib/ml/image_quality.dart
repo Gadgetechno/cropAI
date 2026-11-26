@@ -10,7 +10,7 @@ class QualityThresholds {
   static const brightMean = 0.90;
   static const blurLaplacianVar = 40.0; // on 0..255 grey at <=256 px
   static const lowLeafCoverage = 0.25;
-  static const noLeafCoverage = 0.08;
+  static const noLeafCoverage = 0.15; // stricter: at least 15% plant pixel coverage required
 }
 
 /// Flags that make the app abstain instead of showing a class.
@@ -47,14 +47,15 @@ img.Image _downscale(img.Image src, int maxSide) {
 }
 
 /// "Plant-like" pixel: yellow-to-green hue (incl. brown lesions), reasonably saturated and lit.
+/// Stricter: require higher saturation to avoid false positives from random images.
 bool _isPlantPixel(double r, double g, double b) {
   final maxC = math.max(r, math.max(g, b));
   final minC = math.min(r, math.min(g, b));
   final v = maxC;
   final delta = maxC - minC;
-  if (v < 0.15 || maxC == 0) return false;
+  if (v < 0.20 || maxC == 0) return false; // require reasonable brightness
   final s = delta / maxC;
-  if (s < 0.20 || delta == 0) return false;
+  if (s < 0.35 || delta == 0) return false; // stricter saturation requirement (was 0.20)
   double h;
   if (maxC == r) {
     h = 60 * (((g - b) / delta) % 6);
@@ -64,7 +65,7 @@ bool _isPlantPixel(double r, double g, double b) {
     h = 60 * (((r - g) / delta) + 4);
   }
   if (h < 0) h += 360;
-  return h >= 15 && h <= 170;
+  return h >= 15 && h <= 170; // green-to-yellow hue range
 }
 
 QualityReport assessQuality(img.Image src) {

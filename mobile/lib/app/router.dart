@@ -29,16 +29,39 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loading = bootstrap.isLoading;
       final at = state.matchedLocation;
 
-      if (loading && at != '/splash') return '/splash';
-      if (!loading && at == '/splash') {
+      // Always show splash while loading
+      if (loading) {
+        if (at != '/splash') return '/splash';
+        return null;
+      }
+      
+      // Loading done - redirect from splash
+      if (at == '/splash') {
         final services = bootstrap.requireValue;
         final onboarded = services.prefs.getBool('onboarding_done') ?? false;
+        final guestMode = services.prefs.getBool('guest_mode') ?? false;
+        
+        // First time: show onboarding
         if (!onboarded) return '/onboarding';
-        if (!session.signedIn && !(services.prefs.getBool('guest_mode') ?? false)) {
-          return '/login';
-        }
+        
+        // Not signed in and not guest: show login
+        if (!session.signedIn && !guestMode) return '/login';
+        
+        // Otherwise go to home
         return '/';
       }
+      
+      // If trying to access protected routes without auth
+      final services = bootstrap.valueOrNull;
+      if (services != null) {
+        final guestMode = services.prefs.getBool('guest_mode') ?? false;
+        if (!session.signedIn && !guestMode) {
+          if (at != '/login' && at != '/onboarding' && at != '/splash') {
+            return '/login';
+          }
+        }
+      }
+      
       return null;
     },
     routes: [

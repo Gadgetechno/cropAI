@@ -4,10 +4,26 @@ import '../core/config.dart';
 import '../data/local_db.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../domain/label_map.dart';
 import 'services.dart';
 import 'session.dart';
 
 final repoProvider = Provider<Repository>((ref) => ref.watch(servicesProvider).repo);
+
+class SelectedCropCode extends Notifier<String> {
+  @override
+  String build() => ref.watch(servicesProvider).prefs.getString(prefSelectedCrop) ?? AppConfig.defaultCropCode;
+
+  Future<void> select(String cropCode) async {
+    final prefs = ref.read(servicesProvider).prefs;
+    await prefs.setString(prefSelectedCrop, cropCode);
+    state = cropCode;
+    // Invalidate relevant providers when crop changes
+    ref.invalidate(currentRiskStateProvider);
+  }
+}
+
+final selectedCropCodeProvider = NotifierProvider<SelectedCropCode, String>(SelectedCropCode.new);
 
 class SelectedFarmId extends Notifier<String?> {
   @override
@@ -48,7 +64,7 @@ final forecastProvider = FutureProvider.autoDispose.family<Cached<Forecast>, Str
 
 /// Calling this also lets the server raise early-warning alerts from live weather.
 final riskProvider = FutureProvider.autoDispose.family<Cached<RiskResult>, String>(
-    (ref, farmId) => ref.watch(repoProvider).risk(farmId, cropCode: ref.watch(servicesProvider).labels.cropCode));
+    (ref, farmId) => ref.watch(repoProvider).risk(farmId, cropCode: ref.watch(selectedCropCodeProvider)));
 
 final alertsProvider = FutureProvider.autoDispose<Cached<List<AlertItem>>>((ref) async {
   if (!_signedIn(ref)) return Cached<List<AlertItem>>(const [], DateTime.now());
@@ -87,4 +103,10 @@ final currentRiskStateProvider = Provider.autoDispose<String>((ref) {
   final farm = ref.watch(currentFarmProvider).valueOrNull;
   if (farm == null) return 'unavailable';
   return riskStateOf(ref.watch(riskProvider(farm.id)).valueOrNull?.data, DateTime.now());
+});
+
+/// Dynamically load and cache label map for the selected crop
+final currentLabelsProvider = FutureProvider<LabelMap>((ref) async {
+  final cropCode = ref.watch(selectedCropCodeProvider);
+  return LabelMap.loadFromAssets(cropCode);
 });
