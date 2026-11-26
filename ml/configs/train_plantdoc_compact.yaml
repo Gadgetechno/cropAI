@@ -1,0 +1,38 @@
+# Training config for the locally available PlantDoc_compact dataset (67 real tomato leaf images across 8 classes).
+# Note: tomato_target_spot and tomato_spider_mites have 0 samples in PlantDoc_compact.
+seed: 42
+crop_code: tomato
+label_map: ../shared/label_map_tomato.json
+
+data:
+  manifest: data/manifests/tomato_manifest.csv
+  image_size: 224
+  num_workers: 0
+  train_sources: [plantdoc]
+  finetune_sources: []
+
+model:
+  arch: mobilenet_v3_large
+  pretrained: true
+  dropout: 0.2
+
+train:
+  epochs_head: 5
+  epochs_full: 12
+  batch_size: 8
+  lr_head: 1.0e-3
+  lr_full: 3.0e-4
+  weight_decay: 1.0e-4
+  label_smoothing: 0.05
+  amp: false
+  class_weighting: inverse_sqrt
+  early_stop_patience: 5
+
+calibration:
+  method: temperature
+  target_selective_precision: 0.90
+  min_coverage: 0.50
+
+export:
+  model_version_prefix: tomato-mnv3l
+  out_dir: artifacts/export

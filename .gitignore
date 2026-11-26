@@ -1,0 +1,54 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-firebase-adminsdk-*.json
+secrets/
+
+# ML data & training artifacts (large / licensed / private)
+ml/data/
+ml/artifacts/*
+!ml/artifacts/.gitkeep
+ml/runs/
+*.pt
+*.pth
+*.onnx
+
+# Flutter / Android
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/google-services.json
+*.apk
+*.aab
+*.jks
+*.keystore
+releases/
+
+# Keep bundled production TFLite model & parity assets
+!mobile/assets/models/*.tflite
+!mobile/assets/models/model_meta.json
+!mobile/assets/models/parity/
+
+# OS / IDE / Logs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

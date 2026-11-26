@@ -1,0 +1,40 @@
+# All values are starting points to be tuned and reported from your own runs.
+seed: 42
+crop_code: tomato
+label_map: ../shared/label_map_tomato.json
+
+data:
+  manifest: data/manifests/tomato_manifest.csv
+  image_size: 224
+  num_workers: 8
+  # Splits are assigned at audit time on ORIGINAL images, grouped by near-duplicate cluster.
+  train_sources: [plantvillage]
+  # Optional: add PlantDoc train split for field fine-tuning (keep its test split untouched).
+  finetune_sources: []
+
+model:
+  arch: mobilenet_v3_large
+  pretrained: true            # ImageNet weights (torchvision IMAGENET1K_V2)
+  dropout: 0.2
+
+train:
+  epochs_head: 3              # backbone frozen
+  epochs_full: 22             # full fine-tune
+  batch_size: 64
+  lr_head: 1.0e-3
+  lr_full: 3.0e-4
+  weight_decay: 1.0e-4
+  label_smoothing: 0.05
+  amp: true
+  class_weighting: inverse_sqrt   # none | inverse | inverse_sqrt
+  early_stop_patience: 5
+
+calibration:
+  method: temperature
+  # Abstention threshold is chosen on the validation set to reach this selective precision.
+  target_selective_precision: 0.95
+  min_coverage: 0.60
+
+export:
+  model_version_prefix: tomato-mnv3l
+  out_dir: artifacts/export

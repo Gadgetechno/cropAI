@@ -1,0 +1,43 @@
+{
+  "model_version": "tomato-mnv3l-20261126-b73ae598",
+  "crop_code": "tomato",
+  "label_map_version": "tomato-v1",
+  "labels": [
+    "tomato_bacterial_spot",
+    "tomato_early_blight",
+    "tomato_healthy",
+    "tomato_late_blight",
+    "tomato_leaf_mold",
+    "tomato_mosaic_virus",
+    "tomato_septoria_leaf_spot",
+    "tomato_spider_mites",
+    "tomato_target_spot",
+    "tomato_yellow_leaf_curl_virus"
+  ],
+  "healthy_index": 2,
+  "arch": "mobilenet_v3_large",
+  "input": {
+    "layout": "NHWC",
+    "size": 224,
+    "resize_shorter_to": 256,
+    "crop": "center",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "dtype": "float32"
+  },
+  "output": "calibrated_probabilities",
+  "temperature": 1.6323893631665582,
+  "abstain_threshold": 0.69,
+  "abstain_threshold_target_met": true,
+  "exported_at": "2026-11-26T09:40:16Z",
+  "is_placeholder": false,
+  "tflite_bytes": 16856180
+}

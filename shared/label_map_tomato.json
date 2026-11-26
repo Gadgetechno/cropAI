@@ -1,0 +1,28 @@
+{
+  "crop_code": "tomato",
+  "display_name": "Tomato",
+  "class_map_version": "tomato-v1",
+  "notes": "Single source of truth for class indices. Used by ML training/export, backend validation and the mobile app. Aliases are matched after normalising (lower-case, alphanumerics only). Target Spot has no PlantDoc equivalent, so field metrics for it cannot be reported from PlantDoc.",
+  "classes": [
+    {"index": 0, "code": "tomato_bacterial_spot", "display_name": "Bacterial spot", "is_healthy": false,
+     "plantvillage": ["Tomato_Bacterial_spot", "Tomato___Bacterial_spot"], "plantdoc": ["Tomato leaf bacterial spot"]},
+    {"index": 1, "code": "tomato_early_blight", "display_name": "Early blight", "is_healthy": false,
+     "plantvillage": ["Tomato_Early_blight", "Tomato___Early_blight"], "plantdoc": ["Tomato Early blight leaf"]},
+    {"index": 2, "code": "tomato_healthy", "display_name": "Healthy", "is_healthy": true,
+     "plantvillage": ["Tomato_healthy", "Tomato___healthy"], "plantdoc": ["Tomato leaf"]},
+    {"index": 3, "code": "tomato_late_blight", "display_name": "Late blight", "is_healthy": false,
+     "plantvillage": ["Tomato_Late_blight", "Tomato___Late_blight"], "plantdoc": ["Tomato leaf late blight"]},
+    {"index": 4, "code": "tomato_leaf_mold", "display_name": "Leaf mold", "is_healthy": false,
+     "plantvillage": ["Tomato_Leaf_Mold", "Tomato___Leaf_Mold"], "plantdoc": ["Tomato mold leaf"]},
+    {"index": 5, "code": "tomato_mosaic_virus", "display_name": "Mosaic virus", "is_healthy": false,
+     "plantvillage": ["Tomato__Tomato_mosaic_virus", "Tomato___Tomato_mosaic_virus"], "plantdoc": ["Tomato leaf mosaic virus"]},
+    {"index": 6, "code": "tomato_septoria_leaf_spot", "display_name": "Septoria leaf spot", "is_healthy": false,
+     "plantvillage": ["Tomato_Septoria_leaf_spot", "Tomato___Septoria_leaf_spot"], "plantdoc": ["Tomato Septoria leaf spot"]},
+    {"index": 7, "code": "tomato_spider_mites", "display_name": "Spider mites (two-spotted)", "is_healthy": false,
+     "plantvillage": ["Tomato_Spider_mites_Two_spotted_spider_mite", "Tomato___Spider_mites Two-spotted_spider_mite"], "plantdoc": ["Tomato two spotted spider mites leaf"]},
+    {"index": 8, "code": "tomato_target_spot", "display_name": "Target spot", "is_healthy": false,
+     "plantvillage": ["Tomato__Target_Spot", "Tomato___Target_Spot"], "plantdoc": []},
+    {"index": 9, "code": "tomato_yellow_leaf_curl_virus", "display_name": "Yellow leaf curl virus", "is_healthy": false,
+     "plantvillage": ["Tomato__Tomato_YellowLeaf__Curl_Virus", "Tomato___Tomato_Yellow_Leaf_Curl_Virus"], "plantdoc": ["Tomato leaf yellow virus"]}
+  ]
+}

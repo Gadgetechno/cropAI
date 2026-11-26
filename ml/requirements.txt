@@ -1,0 +1,18 @@
+# Install a CUDA-enabled torch/torchvision wheel matching your NVIDIA driver FIRST, e.g.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# then: pip install -r requirements.txt
+torch>=2.3
+torchvision>=0.18
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.4
+matplotlib>=3.8
+seaborn>=0.13
+pillow>=10.3
+opencv-python>=4.9
+PyYAML>=6.0
+tqdm>=4.66
+jupyter>=1.0
+# Android export (Linux recommended). See README "Export".
+# ai-edge-torch>=0.2
+# tensorflow>=2.16   # only for the TFLite parity check interpreter

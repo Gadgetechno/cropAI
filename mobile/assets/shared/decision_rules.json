@@ -1,0 +1,27 @@
+{
+  "version": "decision-rules-0.1.0",
+  "notes": "Transparent decision table combining the image diagnosis state with the weather-risk state. The two signals are never merged into one score. Shared verbatim by the backend and the mobile app (offline). Advisory text is localised on the client by advisory_key/action key and must be reviewed by an agronomist before field use.",
+  "diagnosis_states": ["none", "healthy", "disease", "uncertain"],
+  "risk_states": ["unavailable", "low", "moderate", "high"],
+  "rules": [
+    {"diagnosis": "none", "risk": "unavailable", "advisory_key": "no_data", "priority": 0, "shows_diagnosis": false, "actions": ["scan_a_leaf", "check_weather_updates"]},
+    {"diagnosis": "none", "risk": "low", "advisory_key": "risk_low_no_scan", "priority": 1, "shows_diagnosis": false, "actions": ["continue_routine_monitoring"]},
+    {"diagnosis": "none", "risk": "moderate", "advisory_key": "risk_moderate_no_scan", "priority": 2, "shows_diagnosis": false, "actions": ["scout_field_more_often", "scan_a_leaf"]},
+    {"diagnosis": "none", "risk": "high", "advisory_key": "risk_high_no_scan", "priority": 3, "shows_diagnosis": false, "actions": ["scan_a_leaf", "scout_field_more_often", "consult_extension_officer"]},
+
+    {"diagnosis": "healthy", "risk": "unavailable", "advisory_key": "healthy_risk_unknown", "priority": 1, "shows_diagnosis": true, "actions": ["continue_routine_monitoring", "check_weather_updates"]},
+    {"diagnosis": "healthy", "risk": "low", "advisory_key": "healthy_low_risk", "priority": 1, "shows_diagnosis": true, "actions": ["continue_routine_monitoring"]},
+    {"diagnosis": "healthy", "risk": "moderate", "advisory_key": "healthy_moderate_risk", "priority": 2, "shows_diagnosis": true, "actions": ["scout_field_more_often", "rescan_in_2_3_days"]},
+    {"diagnosis": "healthy", "risk": "high", "advisory_key": "healthy_high_risk", "priority": 3, "shows_diagnosis": true, "actions": ["scout_field_more_often", "rescan_in_2_3_days", "follow_local_guidance"]},
+
+    {"diagnosis": "disease", "risk": "unavailable", "advisory_key": "disease_risk_unknown", "priority": 3, "shows_diagnosis": true, "actions": ["consult_extension_officer", "follow_local_guidance", "check_weather_updates"]},
+    {"diagnosis": "disease", "risk": "low", "advisory_key": "disease_low_risk", "priority": 3, "shows_diagnosis": true, "actions": ["consult_extension_officer", "follow_local_guidance"]},
+    {"diagnosis": "disease", "risk": "moderate", "advisory_key": "disease_moderate_risk", "priority": 3, "shows_diagnosis": true, "actions": ["consult_extension_officer", "follow_local_guidance", "scout_field_more_often"]},
+    {"diagnosis": "disease", "risk": "high", "advisory_key": "disease_high_risk", "priority": 4, "shows_diagnosis": true, "actions": ["consult_extension_officer", "follow_local_guidance", "scout_field_more_often"]},
+
+    {"diagnosis": "uncertain", "risk": "unavailable", "advisory_key": "uncertain_retake", "priority": 1, "shows_diagnosis": false, "actions": ["retake_photo", "check_weather_updates"]},
+    {"diagnosis": "uncertain", "risk": "low", "advisory_key": "uncertain_retake", "priority": 1, "shows_diagnosis": false, "actions": ["retake_photo"]},
+    {"diagnosis": "uncertain", "risk": "moderate", "advisory_key": "uncertain_moderate_risk", "priority": 2, "shows_diagnosis": false, "actions": ["retake_photo", "scout_field_more_often"]},
+    {"diagnosis": "uncertain", "risk": "high", "advisory_key": "uncertain_high_risk", "priority": 3, "shows_diagnosis": false, "actions": ["retake_photo", "consult_extension_officer"]}
+  ]
+}
