@@ -24,7 +24,7 @@ ThemeData buildTheme() {
           bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 17, color: AppColors.ink),
           bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 15.5, color: AppColors.ink),
         ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       elevation: 0,
       color: Colors.white,
       margin: const EdgeInsets.symmetric(vertical: 6),
