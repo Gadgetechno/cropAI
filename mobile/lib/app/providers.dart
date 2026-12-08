@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config.dart';
@@ -88,3 +89,29 @@ final currentRiskStateProvider = Provider.autoDispose<String>((ref) {
   if (farm == null) return 'unavailable';
   return riskStateOf(ref.watch(riskProvider(farm.id)).valueOrNull?.data, DateTime.now());
 });
+
+const prefThemeMode = 'theme_mode';
+
+class ThemeModeController extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    final v = ref.watch(servicesProvider).prefs.getString(prefThemeMode);
+    return switch (v) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    final v = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await ref.read(servicesProvider).prefs.setString(prefThemeMode, v);
+    state = mode;
+  }
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);

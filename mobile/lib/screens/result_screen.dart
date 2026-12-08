@@ -50,7 +50,7 @@ class _ResultBody extends StatelessWidget {
     final topK = topKPredictions(scan.probabilities, k: 3);
 
     final (headline, badgeText, statusColor) = switch (tier) {
-      ConfidenceTier.low => ('Unable to identify disease reliably', 'Low Confidence / Unsuitable', AppColors.riskHigh),
+      ConfidenceTier.low => ('Not sure — Retake photo', 'Low Confidence / Unsuitable', AppColors.riskHigh),
       ConfidenceTier.medium => ('Probable: $diseaseName', 'Moderate — Verify', AppColors.riskModerate),
       ConfidenceTier.high => (diseaseName, isHealthy ? 'Healthy — High Confidence' : 'High Confidence', isHealthy ? AppColors.green : AppColors.riskHigh),
     };
@@ -118,14 +118,20 @@ class _ResultBody extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Why no diagnosis was forced:', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.riskModerate)),
+                    const Text('Not sure — Please retake photo', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.riskModerate)),
                     const SizedBox(height: 6),
                     Text(
                       S.abstainReasons[scan.abstainReason] ??
-                          'Model confidence is below the reliability threshold. Please upload a clearer, closer photo of a single leaf.',
+                          'Model confidence is below the reliability threshold. Do not rely on a guess — retake a clear, well-lit photo of a single leaf.',
                       style: const TextStyle(fontSize: 13.5),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.pushReplacement('/detect'),
+                      icon: const Icon(Icons.camera_alt_outlined),
+                      label: const Text('Retake Photo'),
                     ),
                   ],
                 ),

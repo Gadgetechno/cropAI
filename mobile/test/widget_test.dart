@@ -8,6 +8,8 @@ import 'package:cropcare/domain/knowledge_base.dart';
 import 'package:cropcare/domain/label_map.dart';
 import 'package:cropcare/ml/abstention.dart';
 import 'package:cropcare/ml/image_quality.dart';
+import 'package:cropcare/ml/preprocess.dart';
+import 'package:image/image.dart' as img;
 
 void main() {
   test('Abstention logic and 3-tier confidence classification', () {
@@ -90,5 +92,25 @@ void main() {
       confidence: 0.32,
     );
     expect(uncertain.topic, 'uncertain_diagnosis');
+  });
+
+  test('Antialiased preprocess produces expected NHWC tensor shape and values', () {
+    final testImg = img.Image(width: 400, height: 300);
+    for (var y = 0; y < 300; y++) {
+      for (var x = 0; x < 400; x++) {
+        testImg.setPixelRgb(x, y, 128, 128, 128);
+      }
+    }
+    final tensor = toModelInput(
+      testImg,
+      size: 224,
+      resizeShorterTo: 256,
+      mean: const [0.485, 0.456, 0.406],
+      std: const [0.229, 0.224, 0.225],
+    );
+    expect(tensor.length, 224 * 224 * 3);
+    // Uniform gray (128/255 = 0.50196) should normalize cleanly without aliasing
+    final expectedR = (128.0 / 255.0 - 0.485) / 0.229;
+    expect((tensor[0] - expectedR).abs() < 0.01, true);
   });
 }

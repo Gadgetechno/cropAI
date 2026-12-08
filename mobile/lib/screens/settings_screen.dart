@@ -110,6 +110,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 12),
 
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Icon(Icons.brightness_6_outlined, color: AppColors.green, size: 20),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('Theme', style: TextStyle(fontWeight: FontWeight.w600))),
+                  DropdownButton<ThemeMode>(
+                    value: ref.watch(themeModeProvider),
+                    items: const [
+                      DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
+                      DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
+                      DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+                    ],
+                    onChanged: (m) {
+                      if (m != null) ref.read(themeModeProvider.notifier).setMode(m);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
           if (session.signedIn) ...[
             profileAsync.when(
               loading: () => const SizedBox.shrink(),

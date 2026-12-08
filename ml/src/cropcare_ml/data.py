@@ -4,7 +4,7 @@ resize shorter side to 256 (bilinear) -> center crop 224 -> RGB float /255 -> Im
 
 import pandas as pd
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 from torch.utils.data import Dataset
 from torchvision import transforms as T
 
@@ -48,7 +48,7 @@ class ManifestDataset(Dataset):
 
     def __getitem__(self, i: int):
         with Image.open(self.paths[i]) as im:
-            img = im.convert("RGB")
+            img = ImageOps.exif_transpose(im).convert("RGB")
         return self.transform(img), torch.tensor(self.labels[i]), i
 
 

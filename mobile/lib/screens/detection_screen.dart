@@ -10,6 +10,7 @@ import '../app/scan_pipeline.dart';
 import '../app/services.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
+import '../ml/image_quality.dart';
 
 class DetectionScreen extends ConsumerStatefulWidget {
   const DetectionScreen({super.key});
@@ -20,6 +21,7 @@ class DetectionScreen extends ConsumerStatefulWidget {
 
 class _DetectionScreenState extends ConsumerState<DetectionScreen> with SingleTickerProviderStateMixin {
   Uint8List? _imageBytes;
+  QualityReport? _quality;
   bool _scanning = false;
   String? _error;
   late final AnimationController _scanCtrl;
@@ -44,8 +46,11 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> with SingleTi
       final bytes = await file.readAsBytes();
       setState(() {
         _imageBytes = bytes;
+        _quality = null;
         _error = null;
       });
+      final q = await ref.read(servicesProvider).classifier.checkQuality(bytes);
+      if (mounted) setState(() => _quality = q);
     } catch (e) {
       setState(() => _error = 'Could not capture image: $e');
     }
@@ -125,11 +130,56 @@ class _DetectionScreenState extends ConsumerState<DetectionScreen> with SingleTi
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Runs offline TensorFlow Lite inference on your device',
+                            'Center one leaf inside the framing guide',
                             style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
                           ),
                         ],
                       ),
+                    // Leaf Framing Guide Overlay
+                    IgnorePointer(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: (_quality != null && _quality!.blocking)
+                                  ? AppColors.riskModerate.withAlpha(200)
+                                  : AppColors.neonLime.withAlpha(110),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.navy.withAlpha(180),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  _quality == null
+                                      ? 'Leaf Guide: fill frame, good daylight'
+                                      : _quality!.flags.isEmpty
+                                          ? 'Quality OK (${(_quality!.leafCoverage * 100).toStringAsFixed(0)}% leaf)'
+                                          : _quality!.flags.map((f) => S.qualityFlags[f] ?? f).join(' • '),
+                                  style: TextStyle(
+                                    color: (_quality != null && _quality!.flags.isNotEmpty)
+                                        ? AppColors.neonLime
+                                        : AppColors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     if (_scanning)
                       AnimatedBuilder(
                         animation: _scanCtrl,

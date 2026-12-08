@@ -103,3 +103,73 @@ ThemeData buildTheme() {
     ),
   );
 }
+
+ThemeData buildDarkTheme() {
+  const darkSurface = Color(0xFF0B1320);
+  const darkCard = Color(0xFF152238);
+  const darkBorder = Color(0xFF233554);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.green,
+    brightness: Brightness.dark,
+    primary: AppColors.green,
+    secondary: AppColors.cyan,
+    surface: darkCard,
+  );
+  final base = ThemeData(useMaterial3: true, brightness: Brightness.dark, colorScheme: scheme);
+  return base.copyWith(
+    scaffoldBackgroundColor: darkSurface,
+    textTheme: base.textTheme.apply(bodyColor: AppColors.white, displayColor: AppColors.white).copyWith(
+          headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.3),
+          titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
+          titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 16, color: AppColors.white),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 14.5, color: const Color(0xFFE2E8F0)),
+        ),
+    cardTheme: CardTheme(
+      elevation: 0,
+      color: darkCard,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: darkBorder),
+      ),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: darkSurface,
+      foregroundColor: AppColors.white,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.green,
+        foregroundColor: AppColors.white,
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.cyan,
+        side: const BorderSide(color: darkBorder, width: 1.5),
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: darkCard,
+      indicatorColor: AppColors.green.withAlpha(60),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return TextStyle(
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          color: selected ? AppColors.neonLime : const Color(0xFF94A3B8),
+        );
+      }),
+    ),
+  );
+}
