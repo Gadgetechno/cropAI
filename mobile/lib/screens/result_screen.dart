@@ -187,7 +187,9 @@ class _ResultBody extends StatelessWidget {
                             Expanded(
                               flex: 4,
                               child: Text(
-                                idx < labels.codes.length ? labels.displayNameOf(labels.codes[idx]) : 'Class $idx',
+                                idx < labels.codes.length
+                                    ? labels.displayNameOf(labels.codes[idx])
+                                    : (idx == 10 ? 'Not a tomato leaf' : 'Class $idx'),
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                               ),
                             ),
@@ -272,7 +274,7 @@ class _ResultBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Text(S.disclaimer, style: const TextStyle(fontSize: 12, color: AppColors.neutral), textAlign: TextAlign.center),
+          const Text(S.disclaimer, style: TextStyle(fontSize: 12, color: AppColors.neutral), textAlign: TextAlign.center),
           const SizedBox(height: 16),
         ],
       ),

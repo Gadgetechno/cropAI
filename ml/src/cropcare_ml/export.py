@@ -47,13 +47,14 @@ def main() -> None:
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     run = Path(args.run)
-    lm = load_label_map(cfg["label_map"])
+    lm = load_label_map(cfg["label_map"], include_rejection=cfg.get("include_rejection", False))
     evaluation = json.loads((run / "evaluation.json").read_text())
     temperature = evaluation["calibration"]["temperature"]
     threshold = evaluation["calibration"]["abstention_threshold"]["threshold"]
 
     ckpt = torch.load(run / "best.pt", map_location="cpu")
-    net = build_model(lm.num_classes, pretrained=False)
+    arch = ckpt.get("arch", cfg["model"]["arch"])
+    net = build_model(lm.num_classes, pretrained=False, arch=arch)
     net.load_state_dict(ckpt["state_dict"])
     model = NHWCWrapper(CalibratedClassifier(net, temperature)).eval()
 
@@ -118,7 +119,7 @@ def main() -> None:
         "label_map_version": lm.version,
         "labels": lm.codes,
         "healthy_index": lm.healthy_index,
-        "arch": "mobilenet_v3_large",
+        "arch": arch,
         "input": {"layout": "NHWC", "size": size, "resize_shorter_to": int(size * 256 / 224), "crop": "center",
                   "mean": list(IMAGENET_MEAN), "std": list(IMAGENET_STD), "dtype": "float32"},
         "output": "calibrated_probabilities",

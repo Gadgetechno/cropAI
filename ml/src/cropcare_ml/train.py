@@ -81,7 +81,7 @@ def main() -> None:
     cfg = yaml.safe_load(Path(args.config).read_text())
     seed_everything(cfg["seed"])
 
-    lm = load_label_map(cfg["label_map"])
+    lm = load_label_map(cfg["label_map"], include_rejection=cfg.get("include_rejection", False))
     manifest = pd.read_csv(cfg["data"]["manifest"])
     sources = cfg["data"]["train_sources"] + cfg["data"].get("finetune_sources", [])
     train_df, val_df = select(manifest, sources, "train"), select(manifest, sources, "val")
@@ -94,7 +94,12 @@ def main() -> None:
     val_dl = DataLoader(ManifestDataset(val_df, eval_transform(size)), shuffle=False, **dl_kw)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(lm.num_classes, cfg["model"]["pretrained"], cfg["model"]["dropout"]).to(device)
+    model = build_model(
+        lm.num_classes,
+        cfg["model"]["pretrained"],
+        cfg["model"]["dropout"],
+        arch=cfg["model"]["arch"],
+    ).to(device)
     w = class_weights(train_df["label_index"].tolist(), lm.num_classes, tc["class_weighting"])
     criterion = nn.CrossEntropyLoss(weight=w.to(device) if w is not None else None,
                                     label_smoothing=tc["label_smoothing"])

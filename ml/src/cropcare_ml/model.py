@@ -3,12 +3,25 @@ from torch import nn
 from torchvision import models
 
 
-def build_model(num_classes: int, pretrained: bool = True, dropout: float = 0.2) -> nn.Module:
-    weights = models.MobileNet_V3_Large_Weights.IMAGENET1K_V2 if pretrained else None
-    m = models.mobilenet_v3_large(weights=weights, dropout=dropout)
-    in_features = m.classifier[-1].in_features
-    m.classifier[-1] = nn.Linear(in_features, num_classes)
-    return m
+def build_model(
+    num_classes: int,
+    pretrained: bool = True,
+    dropout: float = 0.2,
+    arch: str = "mobilenet_v3_large",
+) -> nn.Module:
+    if arch == "mobilenet_v3_large":
+        weights = models.MobileNet_V3_Large_Weights.IMAGENET1K_V2 if pretrained else None
+        m = models.mobilenet_v3_large(weights=weights, dropout=dropout)
+        in_features = m.classifier[-1].in_features
+        m.classifier[-1] = nn.Linear(in_features, num_classes)
+        return m
+    if arch == "efficientnet_b0":
+        weights = models.EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
+        m = models.efficientnet_b0(weights=weights, dropout=dropout)
+        in_features = m.classifier[-1].in_features
+        m.classifier[-1] = nn.Linear(in_features, num_classes)
+        return m
+    raise ValueError(f"Unsupported architecture: {arch}")
 
 
 def set_backbone_trainable(model: nn.Module, trainable: bool) -> None:

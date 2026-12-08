@@ -13,8 +13,8 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tab;
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  bool _registerMode = false;
   final _emailC = TextEditingController();
   final _passC = TextEditingController();
   final _nameC = TextEditingController();
@@ -24,14 +24,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _tab = TabController(length: 2, vsync: this);
-  }
-
-  @override
   void dispose() {
-    _tab.dispose();
     _emailC.dispose();
     _passC.dispose();
     _nameC.dispose();
@@ -40,10 +33,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final session = ref.read(sessionProvider.notifier);
-      if (_tab.index == 0) {
+      if (!_registerMode) {
         await session.login(_emailC.text, _passC.text);
       } else {
         await session.register(_nameC.text, _emailC.text, _passC.text);
@@ -59,107 +55,156 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.eco, size: 56, color: AppColors.green),
-                const SizedBox(height: 8),
-                Text('CropCare AI',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold, color: AppColors.green)),
-                const SizedBox(height: 32),
-                TabBar(
-                  controller: _tab,
-                  onTap: (_) => setState(() => _error = null),
-                  tabs: const [Tab(text: 'Sign In'), Tab(text: 'Register')],
-                ),
-                const SizedBox(height: 24),
-                Form(
-                  key: _formKey,
-                  child: AnimatedBuilder(
-                    animation: _tab,
-                    builder: (_, __) => Column(
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(24, 56, 24, 36),
+              decoration: const BoxDecoration(
+                gradient: AppGradients.heroNavy,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        if (_tab.index == 1) ...[
-                          TextFormField(
-                            controller: _nameC,
-                            decoration: const InputDecoration(
-                              labelText: 'Full Name',
-                              prefixIcon: Icon(Icons.person_outline),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                            textInputAction: TextInputAction.next,
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.neonLime.withAlpha(30),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const SizedBox(height: 16),
-                        ],
-                        TextFormField(
-                          controller: _emailC,
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: Icon(Icons.email_outlined),
-                            border: OutlineInputBorder(),
-                          ),
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (v) =>
-                              (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
-                          textInputAction: TextInputAction.next,
+                          child: const Icon(Icons.eco, color: AppColors.neonLime, size: 28),
                         ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passC,
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            border: const OutlineInputBorder(),
-                            suffixIcon: IconButton(
-                              icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                              onPressed: () => setState(() => _obscure = !_obscure),
-                            ),
-                          ),
-                          obscureText: _obscure,
-                          validator: (v) =>
-                              (v == null || v.length < 8) ? 'At least 8 characters' : null,
-                          onFieldSubmitted: (_) => _submit(),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'CropCare AI',
+                          style: TextStyle(color: AppColors.white, fontSize: 22, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 18),
+                    Text(
+                      _registerMode ? 'Create Farmer Account' : 'Welcome Back',
+                      style: const TextStyle(color: AppColors.white, fontSize: 26, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Sync diagnoses securely, monitor farm weather risk, and receive early blight warnings.',
+                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13.5),
+                    ),
+                  ],
                 ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ],
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
-                        ? const SizedBox(
-                            width: 22, height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70))
-                        : Text(_tab.index == 0 ? 'Sign In' : 'Create Account'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () async {
-                    await ref.read(sessionProvider.notifier).continueAsGuest();
-                    if (mounted) context.go('/');
-                  },
-                  child: const Text('Continue without account'),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          SliverPadding(
+            padding: const EdgeInsets.all(20),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                // Segmented mode toggle
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Sign In'), icon: Icon(Icons.login)),
+                    ButtonSegment(value: true, label: Text('Create Account'), icon: Icon(Icons.person_add_alt)),
+                  ],
+                  selected: {_registerMode},
+                  onSelectionChanged: (s) => setState(() {
+                    _registerMode = s.first;
+                    _error = null;
+                  }),
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          if (_registerMode) ...[
+                            TextFormField(
+                              controller: _nameC,
+                              decoration: const InputDecoration(
+                                labelText: 'Full Name',
+                                prefixIcon: Icon(Icons.person_outline),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                              textInputAction: TextInputAction.next,
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          TextFormField(
+                            controller: _emailC,
+                            decoration: const InputDecoration(
+                              labelText: 'Email Address',
+                              prefixIcon: Icon(Icons.email_outlined),
+                              border: OutlineInputBorder(),
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                            textInputAction: TextInputAction.next,
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _passC,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              border: const OutlineInputBorder(),
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                                onPressed: () => setState(() => _obscure = !_obscure),
+                              ),
+                            ),
+                            obscureText: _obscure,
+                            validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
+                            onFieldSubmitted: (_) => _submit(),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Text(_error!, style: const TextStyle(color: AppColors.riskHigh, fontSize: 13)),
+                          ],
+                          const SizedBox(height: 18),
+                          FilledButton(
+                            onPressed: _loading ? null : _submit,
+                            child: _loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white),
+                                  )
+                                : Text(_registerMode ? 'Create Account' : 'Sign In'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppColors.greenSoft,
+                      child: Icon(Icons.offline_bolt, color: AppColors.green),
+                    ),
+                    title: const Text('Use Offline Guest Mode', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Scan leaves & browse extension guides without signing in'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () async {
+                      await ref.read(sessionProvider.notifier).continueAsGuest();
+                      if (context.mounted) context.go('/');
+                    },
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ],
       ),
     );
   }

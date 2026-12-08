@@ -1,29 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../app/providers.dart';
 import '../app/services.dart';
 import '../app/session.dart';
+import '../core/strings.dart';
 import '../core/theme.dart';
-import '../data/api_client.dart';
+import '../data/local_db.dart';
 import '../domain/knowledge_base.dart';
 
-class _ChatMessage {
-  const _ChatMessage({
-    required this.role,
+class _ChatMsg {
+  const _ChatMsg({
+    required this.isUser,
     required this.text,
+    this.topic,
     this.sources = const [],
     this.followUps = const [],
-    this.isOffline = false,
-    this.failedQuery,
+    this.disclaimer,
+    this.offline = false,
   });
 
-  final String role; // 'user' | 'assistant'
+  final bool isUser;
   final String text;
+  final String? topic;
   final List<SourceRef> sources;
   final List<String> followUps;
-  final bool isOffline;
-  final String? failedQuery;
+  final String? disclaimer;
+  final bool offline;
 }
 
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -35,168 +39,156 @@ class AssistantScreen extends ConsumerStatefulWidget {
 }
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
-  final _inputC = TextEditingController();
-  final _scrollC = ScrollController();
-  final List<_ChatMessage> _messages = [];
-  bool _typing = false;
-  bool _initialized = false;
+  final _ctrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final List<_ChatMsg> _messages = [];
+  bool _sending = false;
+  bool _seededGreeting = false;
 
-  String? _activePredictedClass;
-  double? _activeConfidence;
-  bool? _activeAbstained;
-  String? _activeCropCode = 'tomato';
+  static const _quickPrompts = [
+    'Treat late blight',
+    'Early blight symptoms',
+    'Why retake a photo?',
+    'How does IPM work?',
+    'Irrigation & blight spread',
+  ];
 
   @override
   void dispose() {
-    _inputC.dispose();
-    _scrollC.dispose();
+    _ctrl.dispose();
+    _scrollCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _initContext() async {
-    if (_initialized) return;
-    _initialized = true;
-    final services = ref.read(servicesProvider);
-    final scan = widget.scanId != null
-        ? await services.db.scan(widget.scanId!)
-        : (await services.db.scans(limit: 1)).firstOrNull;
-
-    if (scan != null) {
-      _activePredictedClass = scan.predictedClass;
-      _activeConfidence = scan.confidence;
-      _activeAbstained = scan.abstained;
-      _activeCropCode = scan.cropCode;
-    }
-
-    final label = (_activeAbstained == true || _activePredictedClass == null)
-        ? null
-        : services.labels.displayNameOf(_activePredictedClass);
-
-    final welcome = label != null
-        ? 'Hello! I am your CropCare AI Agricultural Assistant.\n\n'
-            'I see your latest scan detected **$label** (${((_activeConfidence ?? 0) * 100).toStringAsFixed(1)}% confidence). '
-            'Ask me about symptoms, causes, treatment, or prevention — every answer is grounded in ICAR, FAO, CABI, and university extension guides.'
-        : 'Hello! I am your CropCare AI Agricultural Assistant.\n\n'
-            'Ask me about tomato diseases, soil nutrition, irrigation, or Integrated Pest Management (IPM). '
-            'Every answer is grounded in verified agricultural extension references.';
-
-    final followUps = label != null
-        ? ['How can I treat $label?', 'What causes $label?', 'How can I prevent it in the future?']
-        : ['How do I prevent tomato late blight?', 'How does soil pH affect tomatoes?', 'How does IPM work?'];
-
-    if (mounted) {
-      setState(() {
-        _messages.add(_ChatMessage(role: 'assistant', text: welcome, followUps: followUps));
-      });
-    }
+  void _ensureGreeting(ScanRecord? scan, AppServices services) {
+    if (_seededGreeting) return;
+    _seededGreeting = true;
+    final intro = scan != null
+        ? (scan.abstained
+            ? 'Your recent scan was uncertain (${(scan.confidence * 100).toStringAsFixed(0)}%). '
+                'Ask how to capture a clearer tomato leaf or describe visible symptoms below.'
+            : 'Loaded context for ${services.labels.displayNameOf(scan.predictedClass)} '
+                '(${(scan.confidence * 100).toStringAsFixed(1)}%). Ask about causes, treatment, or prevention.')
+        : 'Ask evidence-based questions about tomato diseases, soil health, irrigation, or Integrated Pest Management.';
+    _messages.add(_ChatMsg(
+      isUser: false,
+      text: intro,
+      followUps: scan != null && !scan.abstained
+          ? [
+              'How do I treat ${services.labels.displayNameOf(scan.predictedClass)}?',
+              'What causes this disease?',
+              'How can I prevent it in the future?',
+            ]
+          : const [
+              'What are common tomato leaf diseases?',
+              'How can I prevent tomato late blight?',
+            ],
+      disclaimer: S.disclaimer,
+      offline: true,
+    ));
   }
 
-  Future<void> _send(String rawText) async {
-    final text = rawText.trim();
-    if (text.isEmpty || _typing) return;
-    _inputC.clear();
+  Future<void> _send(String raw, ScanRecord? scan, String riskState) async {
+    final text = raw.trim();
+    if (text.isEmpty || _sending) return;
+    _ctrl.clear();
+
+    final history = [
+      for (final m in _messages.where((m) => m.topic != null || m.isUser))
+        {'role': m.isUser ? 'user' : 'assistant', 'content': m.text},
+    ];
+
     setState(() {
-      _messages.add(_ChatMessage(role: 'user', text: text));
-      _typing = true;
+      _messages.add(_ChatMsg(isUser: true, text: text));
+      _sending = true;
     });
     _scrollToBottom();
 
     final services = ref.read(servicesProvider);
     final signedIn = ref.read(sessionProvider).signedIn;
-    final riskState = ref.read(currentRiskStateProvider);
-    final history = [
-      for (final m in _messages.where((m) => m.failedQuery == null).take(12))
-        {'role': m.role, 'content': m.text},
-    ];
+    final predClass = (scan == null || scan.abstained) ? null : scan.predictedClass;
 
-    try {
-      if (signedIn) {
-        final res = await services.api.assistantChat(
+    _ChatMsg reply;
+    if (signedIn) {
+      try {
+        final rawResp = await services.api.assistantChat(
           message: text,
-          cropCode: _activeCropCode ?? 'tomato',
-          predictedClass: _activePredictedClass,
-          confidence: _activeConfidence,
-          abstained: _activeAbstained,
-          riskLevel: riskState,
+          cropCode: services.labels.cropCode,
+          predictedClass: predClass,
+          confidence: scan?.confidence,
+          abstained: scan?.abstained,
+          riskLevel: riskState == 'unavailable' ? null : riskState,
           history: history,
         );
-        final sources = [
-          for (final s in (res['sources'] as List).cast<Map<String, dynamic>>()) SourceRef.fromJson(s),
+        final srcs = [
+          for (final s in (rawResp['sources'] as List? ?? const []))
+            SourceRef.fromJson((s as Map).cast<String, dynamic>()),
         ];
-        final followUps = (res['follow_up_questions'] as List).cast<String>();
-        setState(() {
-          _messages.add(_ChatMessage(
-            role: 'assistant',
-            text: res['reply'] as String,
-            sources: sources,
-            followUps: followUps,
-          ));
-        });
-      } else {
+        reply = _ChatMsg(
+          isUser: false,
+          text: rawResp['reply'] as String,
+          topic: rawResp['topic'] as String?,
+          sources: srcs,
+          followUps: (rawResp['follow_up_questions'] as List? ?? const []).cast<String>(),
+          disclaimer: rawResp['disclaimer'] as String? ?? S.disclaimer,
+          offline: false,
+        );
+      } catch (_) {
         final ans = services.knowledgeBase.answerOffline(
           message: text,
-          cropCode: _activeCropCode ?? 'tomato',
-          predictedClass: _activePredictedClass,
-          confidence: _activeConfidence,
-          abstained: _activeAbstained,
+          cropCode: services.labels.cropCode,
+          predictedClass: predClass,
+          confidence: scan?.confidence,
+          abstained: scan?.abstained,
           riskLevel: riskState,
           history: history,
         );
-        setState(() {
-          _messages.add(_ChatMessage(
-            role: 'assistant',
-            text: ans.reply,
-            sources: ans.sources,
-            followUps: ans.followUpQuestions,
-            isOffline: true,
-          ));
-        });
-      }
-    } on ApiException catch (e) {
-      // Fall back to offline evidence-grounded RAG if network/server is unreachable, while offering retry.
-      if (e.offline || (e.statusCode != null && e.statusCode! >= 500)) {
-        final ans = services.knowledgeBase.answerOffline(
-          message: text,
-          cropCode: _activeCropCode ?? 'tomato',
-          predictedClass: _activePredictedClass,
-          confidence: _activeConfidence,
-          abstained: _activeAbstained,
-          riskLevel: riskState,
-          history: history,
+        reply = _ChatMsg(
+          isUser: false,
+          text: ans.reply,
+          topic: ans.topic,
+          sources: ans.sources,
+          followUps: ans.followUpQuestions,
+          disclaimer: ans.disclaimer,
+          offline: true,
         );
-        setState(() {
-          _messages.add(_ChatMessage(
-            role: 'assistant',
-            text: ans.reply,
-            sources: ans.sources,
-            followUps: ans.followUpQuestions,
-            isOffline: true,
-            failedQuery: text,
-          ));
-        });
-      } else {
-        setState(() {
-          _messages.add(_ChatMessage(
-            role: 'assistant',
-            text: 'Request failed: ${e.message}',
-            failedQuery: text,
-          ));
-        });
       }
-    } finally {
-      if (mounted) {
-        setState(() => _typing = false);
-        _scrollToBottom();
-      }
+    } else {
+      final ans = services.knowledgeBase.answerOffline(
+        message: text,
+        cropCode: services.labels.cropCode,
+        predictedClass: predClass,
+        confidence: scan?.confidence,
+        abstained: scan?.abstained,
+        riskLevel: riskState,
+        history: history,
+      );
+      reply = _ChatMsg(
+        isUser: false,
+        text: ans.reply,
+        topic: ans.topic,
+        sources: ans.sources,
+        followUps: ans.followUpQuestions,
+        disclaimer: ans.disclaimer,
+        offline: true,
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        _messages.add(reply);
+        _sending = false;
+      });
+      _scrollToBottom();
     }
   }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollC.hasClients) {
-        _scrollC.animateTo(
-          _scrollC.position.maxScrollExtent + 120,
-          duration: const Duration(milliseconds: 250),
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -205,104 +197,152 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    _initContext();
     final services = ref.watch(servicesProvider);
-    final activeName = (_activeAbstained == true || _activePredictedClass == null)
-        ? null
-        : services.labels.displayNameOf(_activePredictedClass);
+    final riskState = ref.watch(currentRiskStateProvider);
+    final ScanRecord? scan = widget.scanId != null
+        ? ref.watch(scanProvider(widget.scanId!)).valueOrNull
+        : ref.watch(scansProvider).valueOrNull?.firstOrNull;
+    _ensureGreeting(scan, services);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? const Color(0xFF94A3B8) : AppColors.neutral;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.auto_awesome, color: AppColors.green, size: 22),
-            SizedBox(width: 8),
-            Text('AI Agronomist'),
-          ],
-        ),
+        title: const Text('AI Agronomist'),
         actions: [
-          IconButton(
-            tooltip: 'Clear chat',
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              setState(() {
-                _messages.clear();
-                _initialized = false;
-              });
-              _initContext();
-            },
-          ),
+          if (scan != null)
+            TextButton.icon(
+              onPressed: () => context.push('/result/${scan.clientId}'),
+              icon: const Icon(Icons.visibility_outlined, size: 17),
+              label: const Text('View Scan'),
+            ),
         ],
       ),
       body: Column(
         children: [
-          if (activeName != null)
+          // Context-aware banner
+          if (scan != null || riskState != 'unavailable')
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: const BoxDecoration(
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
                 gradient: AppGradients.heroNavy,
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(color: AppColors.neonLime, shape: BoxShape.circle),
-                  ),
+                  const Icon(Icons.auto_awesome, color: AppColors.neonLime, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Active Context: $activeName (${((_activeConfidence ?? 0) * 100).toStringAsFixed(0)}%)',
-                      style: const TextStyle(color: AppColors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                      [
+                        if (scan != null)
+                          scan.abstained
+                              ? 'Scan: Uncertain (${(scan.confidence * 100).toStringAsFixed(0)}%)'
+                              : 'Scan: ${services.labels.displayNameOf(scan.predictedClass)} (${(scan.confidence * 100).toStringAsFixed(0)}%)',
+                        if (riskState != 'unavailable') 'Field: ${S.riskLevel(riskState)}',
+                      ].join('  •  '),
+                      style: const TextStyle(color: AppColors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
             ),
+
+          // Chat stream
           Expanded(
             child: ListView.builder(
-              controller: _scrollC,
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length + (_typing ? 1 : 0),
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              itemCount: _messages.length + (_sending ? 1 : 0),
               itemBuilder: (_, i) {
-                if (_typing && i == _messages.length) {
-                  return const _TypingBubble();
+                if (_sending && i == _messages.length) {
+                  return const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                          SizedBox(width: 10),
+                          Text('Searching verified guidance...'),
+                        ],
+                      ),
+                    ),
+                  );
                 }
                 final m = _messages[i];
-                return _MessageBubble(
+                if (m.isUser) {
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+                      decoration: const BoxDecoration(
+                        gradient: AppGradients.greenAccent,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(18),
+                          topRight: Radius.circular(18),
+                          bottomLeft: Radius.circular(18),
+                          bottomRight: Radius.circular(4),
+                        ),
+                      ),
+                      child: Text(m.text, style: const TextStyle(color: AppColors.white, fontSize: 14.5)),
+                    ),
+                  );
+                }
+
+                return _AssistantCard(
                   msg: m,
-                  onFollowUp: _send,
-                  onRetry: m.failedQuery != null ? () => _send(m.failedQuery!) : null,
+                  muted: muted,
+                  isDark: isDark,
+                  onFollowUp: (q) => _send(q, scan, riskState),
                 );
               },
             ),
           ),
+
+          // Horizontal Quick-Prompt Carousel
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _quickPrompts.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => ActionChip(
+                label: Text(_quickPrompts[i], style: const TextStyle(fontSize: 12)),
+                onPressed: () => _send(_quickPrompts[i], scan, riskState),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Composer Bar
           SafeArea(
             top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              decoration: const BoxDecoration(
-                color: AppColors.white,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _inputC,
+                      controller: _ctrl,
                       textInputAction: TextInputAction.send,
-                      onSubmitted: _send,
+                      onSubmitted: (v) => _send(v, scan, riskState),
                       decoration: InputDecoration(
-                        hintText: 'Ask about treatment, prevention, soil...',
+                        hintText: 'Ask about symptoms, IPM, irrigation...',
                         filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,
                         ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     ),
                   ),
@@ -312,7 +352,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     backgroundColor: AppColors.green,
                     child: IconButton(
                       icon: const Icon(Icons.send, color: AppColors.white, size: 20),
-                      onPressed: _typing ? null : () => _send(_inputC.text),
+                      onPressed: () => _send(_ctrl.text, scan, riskState),
                     ),
                   ),
                 ],
@@ -325,113 +365,97 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 }
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
+class _AssistantCard extends StatelessWidget {
+  const _AssistantCard({
+    required this.msg,
+    required this.muted,
+    required this.isDark,
+    required this.onFollowUp,
+  });
+
+  final _ChatMsg msg;
+  final Color muted;
+  final bool isDark;
+  final ValueChanged<String> onFollowUp;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.green)),
-            SizedBox(width: 10),
-            Text('Retrieving extension guidance...', style: TextStyle(color: AppColors.neutral, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.msg, required this.onFollowUp, this.onRetry});
-  final _ChatMessage msg;
-  final void Function(String) onFollowUp;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final isUser = msg.role == 'user';
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.84),
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: isUser ? AppGradients.greenAccent : null,
-          color: isUser ? null : AppColors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(isUser ? 18 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 18),
-          ),
-          border: isUser ? null : Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(color: AppColors.navy.withAlpha(10), blurRadius: 8, offset: const Offset(0, 2)),
-          ],
-        ),
+    final lines = msg.text.split('\n');
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (msg.isOffline) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.cyan.withAlpha(30),
-                  borderRadius: BorderRadius.circular(8),
+            Row(
+              children: [
+                Icon(
+                  msg.offline ? Icons.verified_outlined : Icons.cloud_done_outlined,
+                  size: 16,
+                  color: AppColors.green,
                 ),
-                child: const Text('Offline KB', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.navy)),
-              ),
-            ],
-            SelectableText(
-              msg.text.replaceAll('**', ''),
-              style: TextStyle(
-                color: isUser ? AppColors.white : AppColors.ink,
-                fontSize: 14.5,
-                height: 1.4,
-              ),
+                const SizedBox(width: 6),
+                Text(
+                  msg.offline ? 'Offline Extension KB' : 'CropCare Server RAG',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.green),
+                ),
+                if (msg.topic != null) ...[
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white12 : AppColors.greenSoft,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      msg.topic!.replaceAll('_', ' '),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.neonLime : AppColors.forest,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
+            const SizedBox(height: 10),
+            for (final line in lines)
+              if (line.trim().isEmpty)
+                const SizedBox(height: 6)
+              else if (RegExp(r'^[A-E]\.\s').hasMatch(line.trim()))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 2),
+                  child: Text(
+                    line.trim(),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.green),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(line, style: const TextStyle(fontSize: 14, height: 1.4)),
+                ),
             if (msg.sources.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              const Text('Sources:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.neutral)),
-              const SizedBox(height: 4),
+              const Divider(height: 18),
               Wrap(
                 spacing: 6,
-                runSpacing: 4,
+                runSpacing: 6,
                 children: [
                   for (final s in msg.sources)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.greenSoft,
-                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: isDark ? const Color(0xFF233554) : AppColors.border),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text('${s.org} • ${s.title}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.forest, fontWeight: FontWeight.w500)),
+                      child: Text(
+                        '${s.org}: ${s.title}',
+                        style: TextStyle(fontSize: 11, color: muted),
+                      ),
                     ),
                 ],
-              ),
-            ],
-            if (onRetry != null) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Retry via server'),
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               ),
             ],
             if (msg.followUps.isNotEmpty) ...[
@@ -443,12 +467,14 @@ class _MessageBubble extends StatelessWidget {
                   for (final q in msg.followUps)
                     ActionChip(
                       label: Text(q, style: const TextStyle(fontSize: 11.5)),
-                      backgroundColor: AppColors.surface,
-                      side: const BorderSide(color: AppColors.border),
                       onPressed: () => onFollowUp(q),
                     ),
                 ],
               ),
+            ],
+            if (msg.disclaimer != null) ...[
+              const SizedBox(height: 8),
+              Text(msg.disclaimer!, style: TextStyle(fontSize: 11, color: muted)),
             ],
           ],
         ),

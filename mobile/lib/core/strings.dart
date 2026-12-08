@@ -46,6 +46,7 @@ class S {
     'low_confidence': 'The model is not confident enough to name a condition.',
     'poor_image_quality': 'The photo quality is too low for a reliable result.',
     'no_leaf_detected': 'No tomato leaf could be found clearly in the photo.',
+    'not_a_tomato_leaf': 'This does not look like a tomato leaf. Please retake the photo with a single tomato leaf centered.',
   };
 
   static const qualityFlags = <String, String>{

@@ -58,13 +58,13 @@ def main() -> None:
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     run = Path(args.run)
-    lm = load_label_map(cfg["label_map"])
+    lm = load_label_map(cfg["label_map"], include_rejection=cfg.get("include_rejection", False))
     ckpt = torch.load(run / "best.pt", map_location="cpu")
     if ckpt["label_codes"] != lm.codes:
         raise SystemExit("checkpoint label order does not match label map")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(lm.num_classes, pretrained=False)
+    model = build_model(lm.num_classes, pretrained=False, arch=ckpt.get("arch", cfg["model"]["arch"]))
     model.load_state_dict(ckpt["state_dict"])
     model.to(device)
 

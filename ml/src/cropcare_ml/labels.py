@@ -18,6 +18,7 @@ class LabelMap:
     display_names: list[str]
     healthy_index: int
     aliases: dict[str, dict[str, int]]  # source -> normalised folder name -> index
+    rejection_index: int | None = None
 
     @property
     def num_classes(self) -> int:
@@ -27,7 +28,7 @@ class LabelMap:
         return self.aliases.get(source, {}).get(normalise(folder_name))
 
 
-def load_label_map(path: str | Path) -> LabelMap:
+def load_label_map(path: str | Path, include_rejection: bool = False) -> LabelMap:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     classes = sorted(data["classes"], key=lambda c: c["index"])
     if [c["index"] for c in classes] != list(range(len(classes))):
@@ -42,11 +43,22 @@ def load_label_map(path: str | Path) -> LabelMap:
     healthy = [c["index"] for c in classes if c["is_healthy"]]
     if len(healthy) != 1:
         raise ValueError("exactly one healthy class expected")
+
+    codes = [c["code"] for c in classes]
+    display_names = [c["display_name"] for c in classes]
+    rejection_index = None
+    if include_rejection:
+        rejection_index = len(codes)
+        codes.append("not_a_tomato_leaf")
+        display_names.append("Not a tomato leaf")
+        aliases["field"][normalise("not_a_tomato_leaf")] = rejection_index
+
     return LabelMap(
         crop_code=data["crop_code"],
         version=data["class_map_version"],
-        codes=[c["code"] for c in classes],
-        display_names=[c["display_name"] for c in classes],
+        codes=codes,
+        display_names=display_names,
         healthy_index=healthy[0],
         aliases=aliases,
+        rejection_index=rejection_index,
     )

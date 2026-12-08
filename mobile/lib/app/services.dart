@@ -72,7 +72,9 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
   final decisions = await DecisionEngine.loadFromAssets();
   final knowledgeBase = await KnowledgeBase.loadFromAssets();
   var classifier = await Classifier.load();
-  if (!listEquals(classifier.meta.labels, labels.codes)) {
+  final expected11 = [...labels.codes, 'not_a_tomato_leaf'];
+  if (!listEquals(classifier.meta.labels, labels.codes) &&
+      !listEquals(classifier.meta.labels, expected11)) {
     classifier = Classifier.disabled(
         classifier, 'The installed model uses different labels from the app (${classifier.meta.modelVersion}).');
   }

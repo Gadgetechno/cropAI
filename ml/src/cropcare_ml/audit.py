@@ -52,7 +52,7 @@ class UnionFind:
             self.p[rb] = ra
 
 
-def scan(root: Path, source: str, lm, existing_split: bool) -> tuple[list[dict], Counter]:
+def scan(root: Path, source: str, lm, existing_split: bool, include_rejection: bool = False) -> tuple[list[dict], Counter]:
     """existing_split=True keeps a dataset's own train/test folders (PlantDoc ships train/ and test/)."""
     rows, unmapped = [], Counter()
     for path in sorted(root.rglob("*")):
@@ -61,8 +61,11 @@ def scan(root: Path, source: str, lm, existing_split: bool) -> tuple[list[dict],
         class_folder = path.parent.name
         idx = lm.index_for(source, class_folder)
         if idx is None:
-            unmapped[class_folder] += 1
-            continue
+            if include_rejection and lm.rejection_index is not None:
+                idx = lm.rejection_index
+            else:
+                unmapped[class_folder] += 1
+                continue
         preset = None
         if existing_split:
             parts = {p.lower() for p in path.relative_to(root).parts[:-2]}
@@ -153,14 +156,15 @@ def main() -> None:
     ap.add_argument("--test", type=float, default=0.15)
     ap.add_argument("--hamming", type=int, default=3)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--include-rejection", action="store_true", help="Map unmapped non-tomato folders to not_a_tomato_leaf")
     args = ap.parse_args()
 
-    lm = load_label_map(args.label_map)
+    lm = load_label_map(args.label_map, include_rejection=args.include_rejection)
     rows, unmapped = [], {}
     for source, root, preset in (("plantvillage", args.plantvillage, False), ("plantdoc", args.plantdoc, True),
                                  ("field", args.field, False)):
         if root:
-            r, u = scan(Path(root), source, lm, preset)
+            r, u = scan(Path(root), source, lm, preset, include_rejection=args.include_rejection)
             rows += r
             unmapped[source] = dict(u)
     if not rows:

@@ -1,0 +1,37 @@
+seed: 42
+crop_code: tomato
+label_map: ../shared/label_map_tomato.json
+include_rejection: true
+
+data:
+  manifest: data/manifests/tomato_11class_manifest.csv
+  image_size: 224
+  num_workers: 0
+  train_sources: [plantdoc]
+  finetune_sources: []
+
+model:
+  arch: mobilenet_v3_large
+  pretrained: true
+  dropout: 0.3
+
+train:
+  epochs_head: 6
+  epochs_full: 14
+  batch_size: 16
+  lr_head: 1.0e-3
+  lr_full: 3.0e-4
+  weight_decay: 2.0e-4
+  label_smoothing: 0.05
+  amp: false
+  class_weighting: inverse_sqrt
+  early_stop_patience: 6
+
+calibration:
+  method: temperature
+  target_selective_precision: 0.90
+  min_coverage: 0.50
+
+export:
+  model_version_prefix: tomato11-mnv3l
+  out_dir: artifacts/export

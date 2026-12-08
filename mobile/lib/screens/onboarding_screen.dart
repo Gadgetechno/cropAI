@@ -17,20 +17,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _page = 0;
 
   static const _pages = [
-    _PageData(
-      icon: Icons.camera_alt_outlined,
-      title: 'Scan Crop Leaves',
-      body: 'Take a photo of a tomato leaf and get an instant AI-powered disease diagnosis — works offline.',
+    _StepData(
+      icon: Icons.document_scanner_outlined,
+      tag: 'OFFLINE TFLITE AI',
+      title: 'Instant Leaf Diagnosis',
+      body: 'Capture a single tomato leaf in daylight. On-device AI assesses image quality and classifies conditions without needing mobile data.',
+      highlights: ['No internet required', 'Quality & blur guard', 'Honest retake prompt'],
     ),
-    _PageData(
-      icon: Icons.cloud_outlined,
-      title: 'Weather-Based Risk',
-      body: 'Get early warnings when weather conditions favour crop diseases in your area.',
+    _StepData(
+      icon: Icons.thunderstorm_outlined,
+      tag: 'EARLY RISK ALERTS',
+      title: 'Weather-Driven Warnings',
+      body: 'Live Open-Meteo forecasts evaluate humidity, rain, and temperature windows to warn you before blight spreads.',
+      highlights: ['7-day forecast', 'Per-disease risk bars', '~11 km location privacy'],
     ),
-    _PageData(
-      icon: Icons.notifications_active_outlined,
-      title: 'Early Warnings',
-      body: 'Receive alerts so you can take action before disease spreads.',
+    _StepData(
+      icon: Icons.auto_awesome_outlined,
+      tag: 'EVIDENCE-GROUNDED RAG',
+      title: 'Trusted Agronomist Chat',
+      body: 'Ask follow-up questions about symptoms, causes, treatment, and prevention—grounded in ICAR, FAO, CABI, and university guides.',
+      highlights: ['Source citations', 'Follow-up context', 'Zero invented dosages'],
     ),
   ];
 
@@ -40,95 +46,169 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
-  void _done() async {
-    final services = ref.read(servicesProvider);
-    await services.prefs.setBool(prefOnboardingDone, true);
+  Future<void> _done() async {
+    await ref.read(servicesProvider).prefs.setBool(prefOnboardingDone, true);
     if (mounted) context.go('/login');
   }
 
   @override
   Widget build(BuildContext context) {
+    final step = _pages[_page];
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _pages.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => _buildPage(_pages[i]),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppGradients.heroNavy),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withAlpha(20),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'Step ${_page + 1} of ${_pages.length}',
+                        style: const TextStyle(color: AppColors.neonLime, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _done,
+                      child: const Text('Skip', style: TextStyle(color: Color(0xFFCBD5E1))),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Row(
-                children: [
-                  Row(
-                    children: List.generate(
-                      _pages.length,
-                      (i) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: _page == i ? 24 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _page == i ? AppColors.green : AppColors.greenSoft,
-                          borderRadius: BorderRadius.circular(4),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _pages.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (_, i) => _StepView(data: _pages[i]),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        _pages.length,
+                        (i) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: _page == i ? 28 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _page == i ? AppColors.green : AppColors.neutral.withAlpha(80),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  if (_page < _pages.length - 1)
-                    TextButton(
-                      onPressed: () => _controller.nextPage(
-                          duration: const Duration(milliseconds: 300), curve: Curves.easeInOut),
-                      child: const Text('Next'),
-                    )
-                  else
-                    FilledButton(onPressed: _done, child: const Text('Get Started')),
-                ],
+                    const SizedBox(height: 18),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final h in step.highlights)
+                          Chip(
+                            label: Text(h, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            backgroundColor: AppColors.greenSoft,
+                            labelStyle: const TextStyle(color: AppColors.forest),
+                            side: BorderSide.none,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: () {
+                        if (_page < _pages.length - 1) {
+                          _controller.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+                        } else {
+                          _done();
+                        }
+                      },
+                      icon: Icon(_page < _pages.length - 1 ? Icons.arrow_forward : Icons.check_circle_outline),
+                      label: Text(_page < _pages.length - 1 ? 'Continue' : 'Get Started'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextButton(onPressed: _done, child: const Text('Skip')),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildPage(_PageData data) {
+class _StepView extends StatelessWidget {
+  const _StepView({required this.data});
+  final _StepData data;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 28),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(color: AppColors.greenSoft, shape: BoxShape.circle),
-            child: Icon(data.icon, size: 64, color: AppColors.green),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.white.withAlpha(15),
+              border: Border.all(color: AppColors.cyan.withAlpha(140), width: 2),
+              boxShadow: [BoxShadow(color: AppColors.cyan.withAlpha(45), blurRadius: 24)],
+            ),
+            child: Icon(data.icon, size: 64, color: AppColors.neonLime),
           ),
-          const SizedBox(height: 40),
-          Text(data.title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          Text(data.body,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppColors.neutral),
-              textAlign: TextAlign.center),
+          const SizedBox(height: 28),
+          Text(
+            data.tag,
+            style: const TextStyle(color: AppColors.cyan, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            data.title,
+            style: const TextStyle(color: AppColors.white, fontSize: 25, fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            data.body,
+            style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15, height: 1.45),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 }
 
-class _PageData {
-  const _PageData({required this.icon, required this.title, required this.body});
+class _StepData {
+  const _StepData({
+    required this.icon,
+    required this.tag,
+    required this.title,
+    required this.body,
+    required this.highlights,
+  });
   final IconData icon;
+  final String tag;
   final String title;
   final String body;
+  final List<String> highlights;
 }

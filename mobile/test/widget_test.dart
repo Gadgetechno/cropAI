@@ -39,6 +39,14 @@ void main() {
     final top = topKPredictions(probs, k: 2);
     expect(top.length, 2);
     expect(top.first.$1, 1);
+
+    // 11th class (index 10) "not_a_tomato_leaf" must always abstain cleanly
+    final probs11 = [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.80];
+    final nonLeaf = decideAbstention(probs11, 0.7, goodQuality);
+    expect(nonLeaf.abstained, true);
+    expect(nonLeaf.topIndex, 10);
+    expect(nonLeaf.reason, 'not_a_tomato_leaf');
+    expect(S.abstainReasons.containsKey('not_a_tomato_leaf'), true);
   });
 
   test('LabelMap and DecisionEngine work consistently', () {

@@ -1,5 +1,5 @@
 {
-  "model_version": "tomato-mnv3l-20261126-b73ae598",
+  "model_version": "tomato11-effnetb0-20261209-2c435704",
   "crop_code": "tomato",
   "label_map_version": "tomato-v1",
   "labels": [
@@ -12,10 +12,11 @@
     "tomato_septoria_leaf_spot",
     "tomato_spider_mites",
     "tomato_target_spot",
-    "tomato_yellow_leaf_curl_virus"
+    "tomato_yellow_leaf_curl_virus",
+    "not_a_tomato_leaf"
   ],
   "healthy_index": 2,
-  "arch": "mobilenet_v3_large",
+  "arch": "efficientnet_b0",
   "input": {
     "layout": "NHWC",
     "size": 224,
@@ -34,10 +35,10 @@
     "dtype": "float32"
   },
   "output": "calibrated_probabilities",
-  "temperature": 1.6323893631665582,
-  "abstain_threshold": 0.69,
+  "temperature": 0.5490058515994147,
+  "abstain_threshold": 0.79,
   "abstain_threshold_target_met": true,
-  "exported_at": "2026-11-26T09:40:16Z",
+  "exported_at": "2026-12-08T19:41:58Z",
   "is_placeholder": false,
-  "tflite_bytes": 16856180
+  "tflite_bytes": 16067184
 }

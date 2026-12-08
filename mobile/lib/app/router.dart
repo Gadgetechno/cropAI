@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../screens/alerts_screen.dart';
 import '../screens/assistant_screen.dart';
 import '../screens/detection_screen.dart';
+import '../screens/farms_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
@@ -65,6 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ResultScreen(scanId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/alerts', builder: (_, __) => const AlertsScreen()),
+      GoRoute(path: '/farms', builder: (_, __) => const FarmsScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     ],
   );
