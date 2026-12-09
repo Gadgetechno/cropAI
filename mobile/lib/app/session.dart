@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -51,11 +52,11 @@ class SessionController extends Notifier<Session> {
         'Google sign-in requires GOOGLE_WEB_CLIENT_ID in secrets.json (your Web OAuth Client ID from Google Cloud Console).',
       );
     }
+    final google = GoogleSignIn(
+      scopes: const ['email'],
+      serverClientId: webId,
+    );
     try {
-      final google = GoogleSignIn(
-        scopes: const ['email', 'profile'],
-        serverClientId: webId,
-      );
       final account = await google.signIn();
       if (account == null) {
         throw ApiException('Google sign-in was cancelled.');
@@ -69,6 +70,22 @@ class SessionController extends Notifier<Session> {
       }
       final token = await _s.api.loginWithGoogle(idToken);
       await _signedIn(token);
+    } on PlatformException catch (e) {
+      try {
+        await google.signOut();
+      } catch (_) {}
+      final msg = '${e.code} ${e.message ?? ''} ${e.details ?? ''}';
+      if (e.code == 'sign_in_failed' && RegExp(r'\b10\b').hasMatch(msg)) {
+        throw ApiException(
+          'Google OAuth config mismatch (code 10). In Google Cloud project ${webId.split('-').first}, '
+          'ensure you have an Android OAuth Client ID with package "org.cropcare.cropcare" and '
+          'SHA-1 "CE:C2:8E:35:19:D9:2D:05:0C:C2:72:E1:0F:70:2D:B3:12:E4:9C:61", and your email is added as a Test User.',
+        );
+      }
+      if (e.code == 'network_error' || RegExp(r'\b7\b').hasMatch(msg)) {
+        throw ApiException('Network error during Google sign-in. Check your internet connection.');
+      }
+      throw ApiException('Google sign-in failed (${e.code}): ${e.message ?? 'unknown error'}');
     } on ApiException {
       rethrow;
     } catch (e) {

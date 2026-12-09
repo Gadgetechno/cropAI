@@ -1,3 +1,6 @@
 -keep class org.tensorflow.lite.** { *; }
 -dontwarn org.tensorflow.lite.gpu.GpuDelegateFactory$Options
 -dontwarn org.tensorflow.lite.gpu.**
+-keep class io.flutter.plugins.googlesignin.** { *; }
+-keep class com.google.android.gms.common.api.ApiException { *; }
+-keep class com.google.android.gms.auth.api.signin.** { *; }

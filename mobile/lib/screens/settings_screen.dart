@@ -19,7 +19,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _savingNotifs = false;
   bool _syncing = false;
+  bool _testingAi = false;
   String? _syncStatusMsg;
+  String? _aiTestMsg;
 
   Future<void> _updateNotif({bool? enabled, String? minSeverity}) async {
     setState(() => _savingNotifs = true);
@@ -88,6 +90,95 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) {
       setState(() {});
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Server URL set to ${services.api.currentBaseUrl}')));
+    }
+  }
+
+  Future<void> _editAiSettings(AppServices services) async {
+    final urlCtrl = TextEditingController(text: services.aiVision.currentBaseUrl);
+    final modelCtrl = TextEditingController(text: services.aiVision.currentModel);
+    final keyCtrl = TextEditingController();
+    final res = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('AI Vision Server'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('OpenAI-compatible HTTPS endpoint & vision model:', style: TextStyle(fontSize: 12.5)),
+              const SizedBox(height: 10),
+              TextField(
+                controller: urlCtrl,
+                decoration: const InputDecoration(labelText: 'Base URL (https://...)', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: modelCtrl,
+                decoration: const InputDecoration(labelText: 'Vision Model', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: keyCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'API Key (leave blank to keep current)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, {'reset': '1'}),
+            child: const Text('Reset Default'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, {
+              'url': urlCtrl.text.trim(),
+              'model': modelCtrl.text.trim(),
+              'key': keyCtrl.text.trim(),
+            }),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (res == null) return;
+    if (res['reset'] == '1') {
+      await services.prefs.remove(prefAiBaseUrl);
+      await services.prefs.remove(prefAiModel);
+      await services.tokens.writeSecret(secretAiApiKey, null);
+    } else {
+      if (res['url'] != null && res['url']!.isNotEmpty) {
+        await services.prefs.setString(prefAiBaseUrl, res['url']!);
+      }
+      if (res['model'] != null && res['model']!.isNotEmpty) {
+        await services.prefs.setString(prefAiModel, res['model']!);
+      }
+      if (res['key'] != null && res['key']!.isNotEmpty) {
+        await services.tokens.writeSecret(secretAiApiKey, res['key']!);
+      }
+    }
+    if (mounted) {
+      setState(() => _aiTestMsg = null);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AI Vision settings updated.')));
+    }
+  }
+
+  Future<void> _testAiServer(AppServices services) async {
+    setState(() {
+      _testingAi = true;
+      _aiTestMsg = null;
+    });
+    final msg = await services.aiVision.testConnection();
+    if (mounted) {
+      setState(() {
+        _testingAi = false;
+        _aiTestMsg = msg;
+      });
     }
   }
 
@@ -252,7 +343,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 6),
                   _InfoRow('Classes', '${services.classifier.meta.labels.length} (${services.labels.displayName})', muted),
                   const SizedBox(height: 6),
-                  _InfoRow('AI Second Opinion', services.aiVision.isConfigured ? AppConfig.aiModel : 'Not configured', muted),
+                  _InfoRow('AI Second Opinion', services.aiVision.isConfigured ? services.aiVision.currentModel : 'Not configured', muted),
                   const SizedBox(height: 6),
                   _InfoRow('Knowledge Base', services.knowledgeBase.version, muted),
                   const SizedBox(height: 6),
@@ -275,6 +366,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: Text(services.api.currentBaseUrl),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => _editServerUrl(services),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome, color: AppColors.green),
+                  title: const Text('AI Vision Server & Model'),
+                  subtitle: Text(_aiTestMsg ?? '${services.aiVision.currentBaseUrl}\n${services.aiVision.currentModel}'),
+                  isThreeLine: true,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_testingAi)
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      else
+                        TextButton(onPressed: () => _testAiServer(services), child: const Text('Test')),
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _editAiSettings(services),
+                      ),
+                    ],
+                  ),
                 ),
                 const Divider(height: 1),
                 ListTile(

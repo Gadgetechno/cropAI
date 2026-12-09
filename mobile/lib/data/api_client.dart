@@ -12,6 +12,10 @@ class TokenStore {
   Future<String?> read() => _storage.read(key: _key);
   Future<void> write(String token) => _storage.write(key: _key, value: token);
   Future<void> clear() => _storage.delete(key: _key);
+
+  Future<String?> readSecret(String key) => _storage.read(key: key);
+  Future<void> writeSecret(String key, String? value) =>
+      (value == null || value.isEmpty) ? _storage.delete(key: key) : _storage.write(key: key, value: value);
 }
 
 class ApiException implements Exception {

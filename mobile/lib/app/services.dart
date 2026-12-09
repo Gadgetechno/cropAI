@@ -17,6 +17,9 @@ const prefOnboardingDone = 'onboarding_done';
 const prefGuestMode = 'guest_mode';
 const prefSelectedFarm = 'selected_farm_id';
 const prefServerBaseUrl = 'server_base_url';
+const prefAiBaseUrl = 'ai_base_url';
+const prefAiModel = 'ai_model';
+const secretAiApiKey = 'ai_api_key_override';
 
 /// Everything the app needs at runtime, created once during the splash screen.
 class AppServices {
@@ -78,7 +81,11 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
   final labels = await LabelMap.loadFromAssets(cropToLoad);
   final decisions = await DecisionEngine.loadFromAssets();
   final knowledgeBase = await KnowledgeBase.loadFromAssets();
-  final aiVision = AiVisionService();
+  final aiVision = AiVisionService(
+    readBaseUrl: () => prefs.getString(prefAiBaseUrl),
+    readModel: () => prefs.getString(prefAiModel),
+    readApiKey: () => tokens.readSecret(secretAiApiKey),
+  );
   if (!listEquals(classifier.meta.labels, labels.codes)) {
     classifier = Classifier.disabled(
         classifier, 'The installed model uses different labels from the app (${classifier.meta.modelVersion}).');

@@ -74,7 +74,7 @@ class AiOpinion {
         matchedClassCode: j['matched_class_code'] as String?,
         isHealthy: j['is_healthy'] as bool?,
         confidence: ((j['confidence'] as String?) ?? 'low').toLowerCase(),
-        agreesWithMl: j['agrees_with_ml'] as bool?,
+        agreesWithMl: j['agrees_with_ml'] is bool ? j['agrees_with_ml'] as bool : null,
         observations: [
           for (final item in (j['observations'] as List? ?? const [])) item.toString(),
         ],
@@ -124,7 +124,7 @@ ScanConfirmation evaluateConfirmation({
     return const ScanConfirmation(
       confirmed: true,
       headline: 'On-device scan only',
-      reason: 'AI opinion is unavailable offline; showing verified on-device model output.',
+      reason: 'AI opinion is unavailable; showing verified on-device model output.',
     );
   }
 
@@ -164,18 +164,70 @@ ScanConfirmation evaluateConfirmation({
 }
 
 class AiVisionService {
-  AiVisionService({Dio? dio})
-      : _dio = dio ??
+  AiVisionService({
+    Dio? dio,
+    String? Function()? readBaseUrl,
+    String? Function()? readModel,
+    Future<String?> Function()? readApiKey,
+  })  : _dio = dio ??
             Dio(BaseOptions(
               connectTimeout: const Duration(seconds: 15),
               sendTimeout: const Duration(seconds: 25),
               receiveTimeout: const Duration(seconds: 35),
-            ));
+            )),
+        _readBaseUrl = readBaseUrl,
+        _readModel = readModel,
+        _readApiKey = readApiKey;
 
   final Dio _dio;
+  final String? Function()? _readBaseUrl;
+  final String? Function()? _readModel;
+  final Future<String?> Function()? _readApiKey;
 
-  bool get isConfigured =>
-      AppConfig.aiApiKey.isNotEmpty && AppConfig.aiBaseUrl.isNotEmpty && AppConfig.aiModel.isNotEmpty;
+  static const _transientStatusCodes = {429, 502, 503, 504, 520, 521, 522, 524};
+
+  String get currentBaseUrl {
+    final override = _readBaseUrl?.call()?.trim();
+    return (override != null && override.isNotEmpty) ? override : AppConfig.aiBaseUrl.trim();
+  }
+
+  String get currentModel {
+    final override = _readModel?.call()?.trim();
+    return (override != null && override.isNotEmpty) ? override : AppConfig.aiModel.trim();
+  }
+
+  Future<String> _apiKey() async {
+    final override = (await _readApiKey?.call())?.trim();
+    return (override != null && override.isNotEmpty) ? override : AppConfig.aiApiKey.trim();
+  }
+
+  bool get isConfigured => currentBaseUrl.isNotEmpty && currentModel.isNotEmpty && (AppConfig.aiApiKey.isNotEmpty || _readApiKey != null);
+
+  Future<String> testConnection() async {
+    final key = await _apiKey();
+    final base = currentBaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(base);
+    if (key.isEmpty || uri == null || uri.scheme != 'https') {
+      return 'Missing HTTPS URL or API key.';
+    }
+    try {
+      final resp = await _dio.get<dynamic>(
+        '$base/models',
+        options: Options(headers: {
+          'Authorization': 'Bearer $key',
+          'Accept': 'application/json',
+          'User-Agent': 'CropCareAI/1.0',
+        }),
+      );
+      return 'Connected (HTTP ${resp.statusCode}) to ${uri.host}.';
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 521 || code == 522 || code == 524) {
+        return '${uri.host} origin server is down (HTTP $code). Retry later or switch AI URL.';
+      }
+      return code == null ? 'Offline or connection failed.' : '${uri.host} returned HTTP $code.';
+    }
+  }
 
   /// Strips all EXIF metadata from [imageBytes] and asks the configured multimodal model
   /// for a structured second opinion paired with the on-device ML result. Never sends/requests dosages.
@@ -184,17 +236,20 @@ class AiVisionService {
     required ScanRecord scan,
     required LabelMap labels,
   }) async {
-    if (!isConfigured) {
+    final key = await _apiKey();
+    final baseUrl = currentBaseUrl;
+    final modelName = currentModel;
+    if (key.isEmpty || baseUrl.isEmpty || modelName.isEmpty) {
       return const AiOpinion(status: 'unconfigured', error: 'AI scan credentials are not configured.');
     }
-    final uri = Uri.tryParse(AppConfig.aiBaseUrl.trim());
+    final uri = Uri.tryParse(baseUrl);
     if (uri == null || uri.scheme != 'https') {
       return const AiOpinion(status: 'error', error: 'AI endpoint must use HTTPS.');
     }
 
     final stripped = await compute(privacySafeJpeg, imageBytes);
     if (stripped == null) {
-      return const AiOpinion(status: 'error', error: 'Could not encode image for AI check.');
+      return AiOpinion(status: 'error', error: 'Could not encode image for AI check.', modelName: modelName);
     }
 
     final b64 = base64Encode(stripped);
@@ -220,75 +275,93 @@ Rules:
 3. If the leaf is unclear, blurry, or not clearly identifiable, set "confidence": "low".
 4. Do NOT recommend pesticides, fungicides, chemicals, or dosages.''';
 
-    try {
-      final base = AppConfig.aiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-      final resp = await _dio.post<Map<String, dynamic>>(
-        '$base/chat/completions',
-        options: Options(headers: {
-          'Authorization': 'Bearer ${AppConfig.aiApiKey}',
-          'Content-Type': 'application/json',
-        }),
-        data: {
-          'model': AppConfig.aiModel,
-          'temperature': 0.0,
-          'max_tokens': 350,
-          'messages': [
+    final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
+    final payload = {
+      'model': modelName,
+      'temperature': 0.0,
+      'max_tokens': 350,
+      'messages': [
+        {
+          'role': 'user',
+          'content': [
+            {'type': 'text', 'text': prompt},
             {
-              'role': 'user',
-              'content': [
-                {'type': 'text', 'text': prompt},
-                {
-                  'type': 'image_url',
-                  'image_url': {'url': 'data:image/jpeg;base64,$b64'},
-                },
-              ],
+              'type': 'image_url',
+              'image_url': {'url': 'data:image/jpeg;base64,$b64'},
             },
           ],
         },
-      );
+      ],
+    };
 
-      final choices = resp.data?['choices'] as List?;
-      final content = (choices?.firstOrNull as Map?)?['message']?['content']?.toString() ?? '';
-      final parsed = _extractJson(content);
-      if (parsed == null) {
-        return const AiOpinion(
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final resp = await _dio.post<Map<String, dynamic>>(
+          '$base/chat/completions',
+          options: Options(headers: {
+            'Authorization': 'Bearer $key',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'User-Agent': 'CropCareAI/1.0',
+          }),
+          data: payload,
+        );
+
+        final choices = resp.data?['choices'] as List?;
+        final content = (choices?.firstOrNull as Map?)?['message']?['content']?.toString() ?? '';
+        final parsed = _extractJson(content);
+        if (parsed == null) {
+          return AiOpinion(
+            status: 'error',
+            error: 'AI returned an unreadable response.',
+            modelName: modelName,
+          );
+        }
+
+        final rawCode = parsed['matched_class_code']?.toString();
+        final validCode = rawCode != null && labels.codes.contains(rawCode) ? rawCode : null;
+
+        return AiOpinion(
+          status: 'ok',
+          crop: parsed['crop']?.toString(),
+          condition: parsed['condition']?.toString(),
+          matchedClassCode: validCode,
+          isHealthy: parsed['is_healthy'] is bool ? parsed['is_healthy'] as bool : null,
+          confidence: (parsed['confidence']?.toString() ?? 'low').toLowerCase(),
+          agreesWithMl: parsed['agrees_with_ml'] is bool ? parsed['agrees_with_ml'] as bool : null,
+          observations: [
+            for (final o in (parsed['observations'] as List? ?? const []).take(4)) o.toString(),
+          ],
+          summary: parsed['summary']?.toString(),
+          modelName: modelName,
+        );
+      } on DioException catch (e) {
+        final code = e.response?.statusCode;
+        if (attempt == 0 && code != null && _transientStatusCodes.contains(code)) {
+          await Future<void>.delayed(const Duration(milliseconds: 900));
+          continue;
+        }
+        if (code != null && (code == 521 || code == 522 || code == 524 || code == 502 || code == 503)) {
+          return AiOpinion(
+            status: 'error',
+            error: 'AI cloud server (${uri.host}) is temporarily offline (HTTP $code). Showing on-device ML result — retry shortly or switch AI server in Settings.',
+            modelName: modelName,
+          );
+        }
+        return AiOpinion(
           status: 'error',
-          error: 'AI returned an unreadable response.',
-          modelName: AppConfig.aiModel,
+          error: code == null ? 'Offline or AI timeout.' : 'AI service returned HTTP $code.',
+          modelName: modelName,
+        );
+      } catch (_) {
+        return AiOpinion(
+          status: 'error',
+          error: 'AI check failed.',
+          modelName: modelName,
         );
       }
-
-      final rawCode = parsed['matched_class_code']?.toString();
-      final validCode = rawCode != null && labels.codes.contains(rawCode) ? rawCode : null;
-
-      return AiOpinion(
-        status: 'ok',
-        crop: parsed['crop']?.toString(),
-        condition: parsed['condition']?.toString(),
-        matchedClassCode: validCode,
-        isHealthy: parsed['is_healthy'] is bool ? parsed['is_healthy'] as bool : null,
-        confidence: (parsed['confidence']?.toString() ?? 'low').toLowerCase(),
-        agreesWithMl: parsed['agrees_with_ml'] is bool ? parsed['agrees_with_ml'] as bool : null,
-        observations: [
-          for (final o in (parsed['observations'] as List? ?? const []).take(4)) o.toString(),
-        ],
-        summary: parsed['summary']?.toString(),
-        modelName: AppConfig.aiModel,
-      );
-    } on DioException catch (e) {
-      final code = e.response?.statusCode;
-      return AiOpinion(
-        status: 'error',
-        error: code == null ? 'Offline or AI timeout.' : 'AI service returned HTTP $code.',
-        modelName: AppConfig.aiModel,
-      );
-    } catch (_) {
-      return const AiOpinion(
-        status: 'error',
-        error: 'AI check failed.',
-        modelName: AppConfig.aiModel,
-      );
     }
+    return AiOpinion(status: 'error', error: 'AI service unavailable.', modelName: modelName);
   }
 
   static Map<String, dynamic>? _extractJson(String text) {

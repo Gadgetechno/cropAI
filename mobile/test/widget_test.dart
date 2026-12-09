@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cropcare/core/config.dart';
 import 'package:cropcare/core/strings.dart';
@@ -12,6 +14,18 @@ import 'package:cropcare/ml/ai_vision.dart';
 import 'package:cropcare/ml/image_quality.dart';
 import 'package:cropcare/ml/preprocess.dart';
 import 'package:image/image.dart' as img;
+
+class _FakeHttpAdapter implements HttpClientAdapter {
+  _FakeHttpAdapter(this.handler);
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) =>
+      handler(options);
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   test('Abstention logic and 3-tier confidence classification', () {
@@ -158,5 +172,80 @@ void main() {
     expect(tensor.length, 224 * 224 * 3);
     final expectedR = (128.0 / 255.0 - 0.485) / 0.229;
     expect((tensor[0] - expectedR).abs() < 0.01, true);
+  });
+
+  test('AiVisionService retries transient HTTP 521 and reports friendly offline error on persistent 521', () async {
+    final lmRaw = File('assets/shared/label_map_plantdoc.json').readAsStringSync();
+    final lm = LabelMap.fromJson(jsonDecode(lmRaw) as Map<String, dynamic>);
+    final testImg = img.Image(width: 64, height: 64);
+    final jpgBytes = Uint8List.fromList(img.encodeJpg(testImg));
+    final scan = ScanRecord(
+      clientId: 'ai1',
+      cropCode: 'plantdoc',
+      imagePath: '',
+      predictedClass: 'tomato_healthy',
+      confidence: 0.9,
+      abstained: false,
+      qualityFlags: const [],
+      probabilities: const [0.9],
+      modelVersion: 'test',
+      capturedAt: DateTime.now().toUtc(),
+    );
+
+    // 1. First attempt returns 521, second attempt succeeds with 200
+    var calls = 0;
+    final dioRetry = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((_) async {
+        calls++;
+        if (calls == 1) {
+          return ResponseBody.fromString('error code: 521', 521);
+        }
+        return ResponseBody.fromString(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': jsonEncode({
+                    'crop': 'Tomato',
+                    'condition': 'Healthy',
+                    'matched_class_code': 'tomato_healthy',
+                    'is_healthy': true,
+                    'confidence': 'high',
+                    'agrees_with_ml': true,
+                    'observations': ['Uniform green foliage'],
+                    'summary': 'Leaf looks healthy.',
+                  }),
+                },
+              },
+            ],
+          }),
+          200,
+          headers: {Headers.contentTypeHeader: ['application/json']},
+        );
+      });
+    final svcOk = AiVisionService(
+      dio: dioRetry,
+      readBaseUrl: () => 'https://api.example.com/v1',
+      readModel: () => 'test-model',
+      readApiKey: () async => 'test-key',
+    );
+    final resOk = await svcOk.analyzeLeaf(imageBytes: jpgBytes, scan: scan, labels: lm);
+    expect(calls, 2);
+    expect(resOk.isOk, true);
+    expect(resOk.matchedClassCode, 'tomato_healthy');
+
+    // 2. Persistent 521 degrades gracefully without throwing
+    final dio521 = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((_) async => ResponseBody.fromString('error code: 521', 521));
+    final svcDown = AiVisionService(
+      dio: dio521,
+      readBaseUrl: () => 'https://api.example.com/v1',
+      readModel: () => 'test-model',
+      readApiKey: () async => 'test-key',
+    );
+    final resDown = await svcDown.analyzeLeaf(imageBytes: jpgBytes, scan: scan, labels: lm);
+    expect(resDown.status, 'error');
+    expect(resDown.error!.contains('521'), true);
+    expect(resDown.error!.contains('Settings'), true);
   });
 }

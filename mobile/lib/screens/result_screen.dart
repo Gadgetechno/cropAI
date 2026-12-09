@@ -297,6 +297,7 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
                         ),
                         if (services.aiVision.isConfigured)
                           TextButton(onPressed: _runAiCheck, child: const Text('Retry')),
+                        TextButton(onPressed: () => context.push('/settings'), child: const Text('Settings')),
                       ],
                     )
                   else ...[
