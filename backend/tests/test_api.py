@@ -265,3 +265,40 @@ def test_google_login_verifies_rs256_id_token(client, monkeypatch):
         assert client.post("/api/v1/auth/google", json={"id_token": bad_aud}).status_code == 401
     finally:
         get_settings.cache_clear()
+
+
+def test_supabase_login_verifies_user_token(client, monkeypatch):
+    from app.core.config import get_settings
+    from app.services import supabase_auth
+
+    monkeypatch.setenv("CROPCARE_SUPABASE_URL", "")
+    monkeypatch.setenv("CROPCARE_SUPABASE_PUBLISHABLE_KEY", "")
+    get_settings.cache_clear()
+    assert client.post("/api/v1/auth/supabase", json={"access_token": "x" * 30}).status_code == 503
+
+    monkeypatch.setenv("CROPCARE_SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("CROPCARE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    get_settings.cache_clear()
+
+    def _fake_verify(access_token: str, url: str, key: str) -> dict:
+        if access_token == "valid-supabase-token-123456":
+            return {"sub": "sb-user-1", "email": "sbfarmer@example.com", "name": "Supa Farmer"}
+        raise ValueError("Invalid or expired Supabase session")
+
+    monkeypatch.setattr(
+        "app.api.routes.auth.verify_supabase_access_token",
+        _fake_verify,
+    )
+    try:
+        r_bad = client.post("/api/v1/auth/supabase", json={"access_token": "bad-supabase-token-1234567"})
+        assert r_bad.status_code == 401
+
+        r_ok = client.post("/api/v1/auth/supabase", json={"access_token": "valid-supabase-token-123456"})
+        assert r_ok.status_code == 200, r_ok.text
+        bearer = {"Authorization": f"Bearer {r_ok.json()['access_token']}"}
+        me = client.get("/api/v1/me", headers=bearer).json()
+        assert me["email"] == "sbfarmer@example.com"
+        assert me["display_name"] == "Supa Farmer"
+    finally:
+        get_settings.cache_clear()
+        _ = supabase_auth

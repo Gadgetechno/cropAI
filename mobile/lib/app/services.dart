@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config.dart';
 import '../data/api_client.dart';
@@ -10,6 +11,7 @@ import '../data/sync_service.dart';
 import '../domain/decision_engine.dart';
 import '../domain/knowledge_base.dart';
 import '../domain/label_map.dart';
+import '../main.dart' show isSupabaseReady;
 import '../ml/ai_vision.dart';
 import '../ml/classifier.dart';
 
@@ -36,6 +38,7 @@ class AppServices {
     required this.knowledgeBase,
     required this.sync,
     required this.initiallySignedIn,
+    this.supabaseReady = false,
   });
 
   final SharedPreferences prefs;
@@ -50,12 +53,16 @@ class AppServices {
   final KnowledgeBase knowledgeBase;
   final SyncService sync;
   final bool initiallySignedIn;
+  final bool supabaseReady;
 }
 
 /// Bumped whenever local scan records change so that history views reload.
 final scansVersionProvider = StateProvider<int>((ref) => 0);
 
-Future<bool> _hasToken(TokenStore tokens) async {
+Future<bool> _hasInitialSession(TokenStore tokens) async {
+  if (isSupabaseReady && Supabase.instance.client.auth.currentSession != null) {
+    return true;
+  }
   try {
     return await tokens.read() != null;
   } catch (e) {
@@ -103,7 +110,8 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
     decisions: decisions,
     knowledgeBase: knowledgeBase,
     sync: sync,
-    initiallySignedIn: await _hasToken(tokens),
+    initiallySignedIn: await _hasInitialSession(tokens),
+    supabaseReady: isSupabaseReady,
   );
   ref.onDispose(() {
     sync.dispose();

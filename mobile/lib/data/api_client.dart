@@ -100,6 +100,9 @@ class ApiClient {
   Future<String> loginWithGoogle(String idToken) async =>
       _map(await _req('POST', '/auth/google', body: {'id_token': idToken}))['access_token'] as String;
 
+  Future<String> loginWithSupabase(String accessToken) async =>
+      _map(await _req('POST', '/auth/supabase', body: {'access_token': accessToken}))['access_token'] as String;
+
   Future<Map<String, dynamic>> me() async => _map(await _req('GET', '/me'));
   Future<Map<String, dynamic>> updateMe(Map<String, dynamic> changes) async =>
       _map(await _req('PATCH', '/me', body: changes));

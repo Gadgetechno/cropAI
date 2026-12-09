@@ -12,26 +12,36 @@ import 'storage.dart';
 class AiOpinion {
   const AiOpinion({
     required this.status,
+    this.isPlantLeaf,
     this.crop,
     this.condition,
+    this.healthStatus,
     this.matchedClassCode,
     this.isHealthy,
     this.confidence = 'low',
     this.agreesWithMl,
     this.observations = const [],
+    this.causes = const [],
+    this.careSteps = const [],
+    this.preventionTips = const [],
     this.summary,
     this.error,
     this.modelName,
   });
 
   final String status; // 'ok' | 'unconfigured' | 'error'
+  final bool? isPlantLeaf;
   final String? crop;
   final String? condition;
+  final String? healthStatus; // 'Healthy' | 'Diseased' | 'Stressed' | 'Unclear'
   final String? matchedClassCode;
   final bool? isHealthy;
   final String confidence; // 'low' | 'medium' | 'high'
   final bool? agreesWithMl;
   final List<String> observations;
+  final List<String> causes;
+  final List<String> careSteps;
+  final List<String> preventionTips;
   final String? summary;
   final String? error;
   final String? modelName;
@@ -40,6 +50,7 @@ class AiOpinion {
 
   bool get isUnsure {
     if (!isOk) return true;
+    if (isPlantLeaf == false) return true;
     final confL = confidence.toLowerCase();
     if (confL == 'low' || confL == 'unknown' || confL == 'uncertain') return true;
     final condL = (condition ?? '').toLowerCase();
@@ -53,31 +64,51 @@ class AiOpinion {
     return false;
   }
 
+  String get resolvedHealthBadge {
+    if (healthStatus != null && healthStatus!.trim().isNotEmpty) return healthStatus!.trim();
+    if (isHealthy == true) return 'Healthy';
+    if (isHealthy == false) return 'Diseased';
+    return isUnsure ? 'Unclear' : 'Analyzed';
+  }
+
   Map<String, dynamic> toJson() => {
         'status': status,
+        if (isPlantLeaf != null) 'is_plant_leaf': isPlantLeaf,
         if (crop != null) 'crop': crop,
         if (condition != null) 'condition': condition,
+        if (healthStatus != null) 'health_status': healthStatus,
         if (matchedClassCode != null) 'matched_class_code': matchedClassCode,
         if (isHealthy != null) 'is_healthy': isHealthy,
         'confidence': confidence,
         if (agreesWithMl != null) 'agrees_with_ml': agreesWithMl,
         'observations': observations,
+        'likely_causes': causes,
+        'care_and_management': careSteps,
+        'prevention_tips': preventionTips,
         if (summary != null) 'summary': summary,
         if (error != null) 'error': error,
         if (modelName != null) 'model_name': modelName,
       };
 
+  static List<String> _strList(Object? raw) => [
+        for (final item in (raw as List? ?? const []))
+          if (item != null && item.toString().trim().isNotEmpty) item.toString().trim(),
+      ];
+
   factory AiOpinion.fromJson(Map<String, dynamic> j) => AiOpinion(
         status: (j['status'] as String?) ?? 'error',
+        isPlantLeaf: j['is_plant_leaf'] is bool ? j['is_plant_leaf'] as bool : null,
         crop: j['crop'] as String?,
         condition: j['condition'] as String?,
+        healthStatus: j['health_status'] as String?,
         matchedClassCode: j['matched_class_code'] as String?,
-        isHealthy: j['is_healthy'] as bool?,
+        isHealthy: j['is_healthy'] is bool ? j['is_healthy'] as bool : null,
         confidence: ((j['confidence'] as String?) ?? 'low').toLowerCase(),
         agreesWithMl: j['agrees_with_ml'] is bool ? j['agrees_with_ml'] as bool : null,
-        observations: [
-          for (final item in (j['observations'] as List? ?? const [])) item.toString(),
-        ],
+        observations: _strList(j['observations']),
+        causes: _strList(j['likely_causes']),
+        careSteps: _strList(j['care_and_management']),
+        preventionTips: _strList(j['prevention_tips']),
         summary: j['summary'] as String?,
         error: j['error'] as String?,
         modelName: j['model_name'] as String?,
@@ -105,61 +136,55 @@ class ScanConfirmation {
   final String reason;
 }
 
-/// Evaluates whether On-device ML and AI opinion confirm a single finding.
-/// If they disagree or either is unsure, returns `confirmed: false` with `"Not confirmed"`.
+/// Evaluates diagnostic readiness combining AI Vision (which supports arbitrary plant species)
+/// and on-device TFLite (which supports offline 25-class screening).
 ScanConfirmation evaluateConfirmation({
   required ScanRecord scan,
   required ConfidenceTier mlTier,
   AiOpinion? ai,
 }) {
-  final mlUnsure = scan.abstained || mlTier == ConfidenceTier.low;
-  if (ai == null || !ai.isOk) {
-    if (mlUnsure) {
+  if (ai != null && ai.isOk) {
+    if (ai.isPlantLeaf == false) {
       return const ScanConfirmation(
         confirmed: false,
-        headline: 'Not confirmed',
-        reason: 'On-device scan is unsure and AI verification is unavailable.',
+        headline: 'Not a Plant Leaf',
+        reason: 'AI vision could not detect a plant leaf clearly. Please capture a single clear leaf.',
       );
     }
-    return const ScanConfirmation(
+    if (ai.isUnsure) {
+      return ScanConfirmation(
+        confirmed: false,
+        headline: 'Unclear Leaf Image',
+        reason: (ai.summary != null && ai.summary!.isNotEmpty)
+            ? ai.summary!
+            : 'AI vision was uncertain from this photo. Retake in bright natural light.',
+      );
+    }
+    final agreed = ai.matchedClassCode != null &&
+        ai.matchedClassCode == scan.predictedClass &&
+        !scan.abstained &&
+        mlTier != ConfidenceTier.low;
+    return ScanConfirmation(
       confirmed: true,
-      headline: 'On-device scan only',
-      reason: 'AI opinion is unavailable; showing verified on-device model output.',
+      headline: agreed ? 'Confirmed by AI & On-Device Model' : 'AI Leaf Analysis Complete',
+      reason: agreed
+          ? 'Both AI vision and the on-device model identified the same condition.'
+          : 'Analyzed directly from leaf visual symptoms by AI Vision.',
     );
   }
 
+  final mlUnsure = scan.abstained || mlTier == ConfidenceTier.low;
   if (mlUnsure) {
     return const ScanConfirmation(
       confirmed: false,
       headline: 'Not confirmed',
-      reason: 'On-device model confidence is too low to confirm a condition.',
+      reason: 'On-device scan confidence is low and AI vision is offline/unavailable.',
     );
   }
-
-  if (ai.isUnsure) {
-    return const ScanConfirmation(
-      confirmed: false,
-      headline: 'Not confirmed',
-      reason: 'AI opinion is unsure about the leaf condition.',
-    );
-  }
-
-  final codeDisagrees = ai.matchedClassCode != null &&
-      ai.matchedClassCode!.isNotEmpty &&
-      scan.predictedClass != null &&
-      ai.matchedClassCode != scan.predictedClass;
-  if (ai.agreesWithMl == false || codeDisagrees) {
-    return const ScanConfirmation(
-      confirmed: false,
-      headline: 'Not confirmed',
-      reason: 'On-device result and AI opinion disagree. Please retake a clearer photo or consult an expert.',
-    );
-  }
-
   return const ScanConfirmation(
     confirmed: true,
-    headline: 'Confirmed by On-device & AI',
-    reason: 'Both on-device model and AI visual check agree.',
+    headline: 'On-device scan only',
+    reason: 'AI opinion is unavailable; showing verified on-device model output.',
   );
 }
 
@@ -261,25 +286,38 @@ class AiVisionService {
             : 'class_${e.$1}')
         .join(', ');
 
-    final prompt = '''Inspect this leaf photo carefully and compare with the on-device ML result.
-On-device ML summary:
-- Top class: ${scan.predictedClass ?? 'none'} ($topLabel)
-- Confidence: ${(scan.confidence * 100).toStringAsFixed(1)}%
-- Abstained (unsure): ${scan.abstained}
-- Top 3 probabilities: $top3
-Allowed class codes: $allowedCodes
+    final prompt = '''You are an expert agronomist and plant pathologist inspecting this uploaded leaf photo.
+Analyze the ACTUAL leaf shown in the image directly—the plant species does NOT have to be in the local 25-class list below. Ignore the local model guess whenever the photo shows a different plant or condition.
+
+Local 25-class on-device screening hint (for reference only):
+- Top class: ${scan.predictedClass ?? 'none'} ($topLabel) at ${(scan.confidence * 100).toStringAsFixed(1)}%
+- Abstained: ${scan.abstained}
+- Top 3: $top3
+Known local class codes (only set matched_class_code if the photo genuinely matches one): $allowedCodes
 
 Rules:
-1. Reply strictly with one JSON object (no markdown fences).
-2. Keys: "crop" (string), "condition" (string), "matched_class_code" (one of the allowed class codes, or null if unsure/other), "is_healthy" (boolean or null), "confidence" ("low"|"medium"|"high"), "agrees_with_ml" (boolean), "observations" (array of 2-3 short visual strings), "summary" (1-2 sentences).
-3. If the leaf is unclear, blurry, or not clearly identifiable, set "confidence": "low".
-4. Do NOT recommend pesticides, fungicides, chemicals, or dosages.''';
+1. Reply strictly with one valid JSON object (no markdown fences).
+2. Keys:
+   - "is_plant_leaf": boolean (false if not foliage / unrecognizable blur)
+   - "crop": string (plant/crop species visible, e.g. "Mango", "Rose", "Tomato", or "Unknown leaf")
+   - "condition": string (clear concise condition, e.g. "Anthracnose Leaf Spot", "Powdery Mildew", "Healthy Foliage", or "Unclear image")
+   - "health_status": "Healthy" | "Diseased" | "Stressed" | "Unclear"
+   - "matched_class_code": matching string from Known local class codes OR null
+   - "is_healthy": boolean or null
+   - "confidence": "low" | "medium" | "high"
+   - "agrees_with_ml": boolean
+   - "summary": 2-3 clear factual sentences describing what the image shows
+   - "observations": array of 3-4 concrete visible leaf features/symptoms (spot shape, margins, halos, discoloration, pests)
+   - "likely_causes": array of 2-3 likely biotic or abiotic causes & favorable conditions (worded honestly without overclaiming)
+   - "care_and_management": array of 3-4 practical safe cultural/sanitation/biocontrol actions (NEVER invent pesticide brand names or chemical dosages)
+   - "prevention_tips": array of 2-3 prevention practices and when to consult a local agricultural officer / KVK
+3. If blurry or not a leaf, set "confidence": "low" and explain clearly in "summary".''';
 
     final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
     final payload = {
       'model': modelName,
-      'temperature': 0.0,
-      'max_tokens': 350,
+      'temperature': 0.1,
+      'max_tokens': 750,
       'messages': [
         {
           'role': 'user',
@@ -294,7 +332,7 @@ Rules:
       ],
     };
 
-    for (var attempt = 0; attempt < 2; attempt++) {
+    for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final resp = await _dio.post<Map<String, dynamic>>(
           '$base/chat/completions',
@@ -323,28 +361,31 @@ Rules:
 
         return AiOpinion(
           status: 'ok',
+          isPlantLeaf: parsed['is_plant_leaf'] is bool ? parsed['is_plant_leaf'] as bool : null,
           crop: parsed['crop']?.toString(),
           condition: parsed['condition']?.toString(),
+          healthStatus: parsed['health_status']?.toString(),
           matchedClassCode: validCode,
           isHealthy: parsed['is_healthy'] is bool ? parsed['is_healthy'] as bool : null,
           confidence: (parsed['confidence']?.toString() ?? 'low').toLowerCase(),
           agreesWithMl: parsed['agrees_with_ml'] is bool ? parsed['agrees_with_ml'] as bool : null,
-          observations: [
-            for (final o in (parsed['observations'] as List? ?? const []).take(4)) o.toString(),
-          ],
+          observations: AiOpinion._strList(parsed['observations']).take(5).toList(),
+          causes: AiOpinion._strList(parsed['likely_causes']).take(4).toList(),
+          careSteps: AiOpinion._strList(parsed['care_and_management']).take(5).toList(),
+          preventionTips: AiOpinion._strList(parsed['prevention_tips']).take(4).toList(),
           summary: parsed['summary']?.toString(),
           modelName: modelName,
         );
       } on DioException catch (e) {
         final code = e.response?.statusCode;
-        if (attempt == 0 && code != null && _transientStatusCodes.contains(code)) {
-          await Future<void>.delayed(const Duration(milliseconds: 900));
+        if (attempt < 2 && code != null && _transientStatusCodes.contains(code)) {
+          await Future<void>.delayed(Duration(milliseconds: 900 * (attempt + 1)));
           continue;
         }
         if (code != null && (code == 521 || code == 522 || code == 524 || code == 502 || code == 503)) {
           return AiOpinion(
             status: 'error',
-            error: 'AI cloud server (${uri.host}) is temporarily offline (HTTP $code). Showing on-device ML result — retry shortly or switch AI server in Settings.',
+            error: 'AI provider (${uri.host}) returned HTTP $code — origin server is down/overloaded right now. Tap Retry shortly or switch AI URL in Profile -> Settings.',
             modelName: modelName,
           );
         }

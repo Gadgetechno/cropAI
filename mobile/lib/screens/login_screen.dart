@@ -22,6 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _loading = false;
   bool _obscure = true;
   String? _error;
+  String? _statusNote;
 
   @override
   void dispose() {
@@ -36,6 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _statusNote = null;
     });
     try {
       final session = ref.read(sessionProvider.notifier);
@@ -56,19 +58,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _statusNote = null;
     });
     try {
-      await ref.read(sessionProvider.notifier).signInWithGoogle();
-      if (mounted) context.go('/');
+      final completed = await ref.read(sessionProvider.notifier).signInWithGoogle();
+      if (!mounted) return;
+      if (completed) {
+        context.go('/');
+      } else {
+        setState(() {
+          _loading = false;
+          _statusNote = 'Complete Google Sign-In in your browser; you will return to CropCare automatically.';
+        });
+      }
     } catch (e) {
-      setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<Session>(sessionProvider, (prev, next) {
+      if (next.signedIn && mounted) {
+        context.go('/');
+      }
+    });
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -183,6 +202,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           if (_error != null) ...[
                             const SizedBox(height: 12),
                             Text(_error!, style: const TextStyle(color: AppColors.riskHigh, fontSize: 13)),
+                          ],
+                          if (_statusNote != null) ...[
+                            const SizedBox(height: 12),
+                            Text(_statusNote!, style: const TextStyle(color: AppColors.green, fontSize: 13, fontWeight: FontWeight.w600)),
                           ],
                           const SizedBox(height: 18),
                           FilledButton(

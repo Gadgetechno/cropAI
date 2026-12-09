@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     fcm_credentials_file: str = ""
     cors_origins: list[str] = []
     google_client_ids: Annotated[list[str], NoDecode] = []
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
 
     @field_validator("google_client_ids", mode="before")
     @classmethod

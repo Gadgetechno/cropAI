@@ -30,6 +30,10 @@ class GoogleLoginIn(BaseModel):
     id_token: str = Field(min_length=20, max_length=8192)
 
 
+class SupabaseLoginIn(BaseModel):
+    access_token: str = Field(min_length=20, max_length=16384)
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"

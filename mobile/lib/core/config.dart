@@ -10,6 +10,10 @@ class AppConfig {
   /// Google Sign-In OAuth Web Client ID (used as serverClientId to receive a backend-verifiable ID token).
   static const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: '');
 
+  /// Supabase project configuration (loaded at compile time from secrets.json).
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
+  static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: '');
+
   static const defaultCropCode = 'plantdoc';
 
   /// Client-side staleness, in addition to the server's own `stale` flag.

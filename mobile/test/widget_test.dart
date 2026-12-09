@@ -96,6 +96,7 @@ void main() {
       mlTier: ConfidenceTier.high,
       ai: const AiOpinion(
         status: 'ok',
+        isPlantLeaf: true,
         crop: 'Tomato',
         condition: 'Early Blight',
         matchedClassCode: 'tomato_early_blight',
@@ -105,37 +106,52 @@ void main() {
     );
     expect(agreed.confirmed, true);
 
-    // Disagree -> Not confirmed
-    final disagreed = evaluateConfirmation(
+    // Arbitrary untrained leaf (e.g., Mango) analyzed cleanly by AI even when local TFLite guessed tomato
+    final untrainedLeaf = evaluateConfirmation(
       scan: scan,
       mlTier: ConfidenceTier.high,
       ai: const AiOpinion(
         status: 'ok',
-        crop: 'Potato',
-        condition: 'Late Blight',
-        matchedClassCode: 'potato_late_blight',
+        isPlantLeaf: true,
+        crop: 'Mango',
+        condition: 'Anthracnose Leaf Spot',
+        matchedClassCode: null,
         confidence: 'high',
         agreesWithMl: false,
       ),
     );
-    expect(disagreed.confirmed, false);
-    expect(disagreed.headline, 'Not confirmed');
+    expect(untrainedLeaf.confirmed, true);
+    expect(untrainedLeaf.headline, 'AI Leaf Analysis Complete');
 
-    // AI unsure -> Not confirmed
+    // Non-leaf / blurry photo -> prompt to retake
+    final nonLeaf = evaluateConfirmation(
+      scan: scan,
+      mlTier: ConfidenceTier.high,
+      ai: const AiOpinion(
+        status: 'ok',
+        isPlantLeaf: false,
+        crop: 'Unknown',
+        condition: 'Not a plant leaf',
+        confidence: 'low',
+      ),
+    );
+    expect(nonLeaf.confirmed, false);
+    expect(nonLeaf.headline, 'Not a Plant Leaf');
+
+    // AI unsure -> unclear leaf
     final aiUnsure = evaluateConfirmation(
       scan: scan,
       mlTier: ConfidenceTier.high,
       ai: const AiOpinion(
         status: 'ok',
+        isPlantLeaf: true,
         crop: 'Tomato',
-        condition: 'Early Blight',
-        matchedClassCode: 'tomato_early_blight',
+        condition: 'Uncertain',
         confidence: 'low',
-        agreesWithMl: true,
       ),
     );
     expect(aiUnsure.confirmed, false);
-    expect(aiUnsure.headline, 'Not confirmed');
+    expect(aiUnsure.headline, 'Unclear Leaf Image');
 
     // AI offline/error -> ML scanning still works
     final aiOffline = evaluateConfirmation(
@@ -144,6 +160,7 @@ void main() {
       ai: const AiOpinion(status: 'error', error: 'Offline'),
     );
     expect(aiOffline.confirmed, true);
+    expect(aiOffline.headline, 'On-device scan only');
   });
 
   test('Private LAN HTTP allowed in release mode while public HTTP stays blocked', () {
@@ -206,14 +223,19 @@ void main() {
               {
                 'message': {
                   'content': jsonEncode({
-                    'crop': 'Tomato',
-                    'condition': 'Healthy',
-                    'matched_class_code': 'tomato_healthy',
-                    'is_healthy': true,
+                    'is_plant_leaf': true,
+                    'crop': 'Mango',
+                    'condition': 'Anthracnose Leaf Spot',
+                    'health_status': 'Diseased',
+                    'matched_class_code': null,
+                    'is_healthy': false,
                     'confidence': 'high',
-                    'agrees_with_ml': true,
-                    'observations': ['Uniform green foliage'],
-                    'summary': 'Leaf looks healthy.',
+                    'agrees_with_ml': false,
+                    'observations': ['Dark brown irregular necrotic patches near leaf tip'],
+                    'likely_causes': ['Colletotrichum fungal leaf spot favored by humid foliage'],
+                    'care_and_management': ['Remove and dispose of heavily blighted leaves'],
+                    'prevention_tips': ['Improve canopy airflow and avoid overhead evening watering'],
+                    'summary': 'Mango leaf showing dark necrotic spotting consistent with anthracnose.',
                   }),
                 },
               },
@@ -232,7 +254,11 @@ void main() {
     final resOk = await svcOk.analyzeLeaf(imageBytes: jpgBytes, scan: scan, labels: lm);
     expect(calls, 2);
     expect(resOk.isOk, true);
-    expect(resOk.matchedClassCode, 'tomato_healthy');
+    expect(resOk.crop, 'Mango');
+    expect(resOk.causes.length, 1);
+    expect(resOk.careSteps.length, 1);
+    expect(resOk.preventionTips.length, 1);
+    expect(resOk.matchedClassCode, null);
 
     // 2. Persistent 521 degrades gracefully without throwing
     final dio521 = Dio()

@@ -9,6 +9,7 @@ import '../app/services.dart';
 import '../app/session.dart';
 import '../core/theme.dart';
 import '../data/local_db.dart';
+import '../ml/ai_vision.dart';
 
 enum _HistoryFilter { all, diseased, healthy, uncertain }
 
@@ -226,14 +227,21 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         itemCount: filtered.length,
                         itemBuilder: (_, i) {
                           final s = filtered[i];
-                          final isHealthy =
-                              !s.abstained && (services.labels.byCode(s.predictedClass)?.isHealthy ?? false);
-                          final badgeColor = s.abstained
-                              ? AppColors.riskModerate
-                              : (isHealthy ? AppColors.riskLow : AppColors.riskHigh);
-                          final title = s.abstained
-                              ? 'Uncertain — Retake photo'
-                              : services.labels.displayNameOf(s.predictedClass);
+                          final aiOp = AiOpinion.tryDecode(s.aiOpinionJson);
+                          final hasAi = aiOp?.isOk == true && !aiOp!.isUnsure;
+                          final isHealthy = hasAi
+                              ? (aiOp.isHealthy ?? false)
+                              : (!s.abstained && (services.labels.byCode(s.predictedClass)?.isHealthy ?? false));
+                          final badgeColor = hasAi
+                              ? (isHealthy ? AppColors.riskLow : AppColors.riskHigh)
+                              : (s.abstained
+                                  ? AppColors.riskModerate
+                                  : (isHealthy ? AppColors.riskLow : AppColors.riskHigh));
+                          final title = hasAi
+                              ? '${aiOp.crop ?? 'Plant Leaf'} — ${aiOp.condition ?? 'Analyzed'}'
+                              : (s.abstained
+                                  ? 'Uncertain — Retake photo'
+                                  : services.labels.displayNameOf(s.predictedClass));
                           final f = File(s.imagePath);
 
                           return Card(

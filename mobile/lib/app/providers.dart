@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../core/config.dart';
 import '../data/local_db.dart';
@@ -31,6 +32,8 @@ bool _signedIn(Ref ref) => ref.watch(sessionProvider.select((s) => s.signedIn));
 
 final farmsProvider = FutureProvider.autoDispose<Cached<List<Farm>>>((ref) async {
   if (!_signedIn(ref)) return Cached<List<Farm>>(const [], DateTime.now());
+  final s = ref.watch(servicesProvider);
+  if (await s.tokens.read() == null) return Cached<List<Farm>>(const [], DateTime.now());
   return ref.watch(repoProvider).farms();
 });
 
@@ -55,11 +58,43 @@ final riskProvider = FutureProvider.autoDispose.family<Cached<RiskResult>, Strin
 
 final alertsProvider = FutureProvider.autoDispose<Cached<List<AlertItem>>>((ref) async {
   if (!_signedIn(ref)) return Cached<List<AlertItem>>(const [], DateTime.now());
+  final s = ref.watch(servicesProvider);
+  if (await s.tokens.read() == null) return Cached<List<AlertItem>>(const [], DateTime.now());
   return ref.watch(repoProvider).alerts();
 });
 
 final profileProvider = FutureProvider.autoDispose<Cached<UserProfile>?>((ref) async {
   if (!_signedIn(ref)) return null;
+  final s = ref.watch(servicesProvider);
+  if (await s.tokens.read() != null) {
+    try {
+      return await ref.watch(repoProvider).profile();
+    } catch (_) {}
+  }
+  if (s.supabaseReady) {
+    final user = sb.Supabase.instance.client.auth.currentUser;
+    if (user != null) {
+      final meta = user.userMetadata ?? const <String, dynamic>{};
+      final email = user.email;
+      final name = (meta['full_name'] ??
+              meta['name'] ??
+              meta['display_name'] ??
+              (email != null && email.contains('@') ? email.split('@').first : 'Farmer'))
+          .toString()
+          .trim();
+      return Cached(
+        UserProfile({
+          'id': user.id,
+          'email': email,
+          'display_name': name.isNotEmpty ? name : 'Farmer',
+          'preferred_language': 'en',
+          'notifications_enabled': false,
+          'min_alert_severity': 'moderate',
+        }),
+        DateTime.now(),
+      );
+    }
+  }
   return ref.watch(repoProvider).profile();
 });
 

@@ -65,26 +65,37 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _ensureGreeting(ScanRecord? scan, AppServices services) {
     if (_seededGreeting) return;
     _seededGreeting = true;
+    final aiOp = AiOpinion.tryDecode(scan?.aiOpinionJson);
+    final hasAi = aiOp?.isOk == true && !aiOp!.isUnsure;
+    final aiTitle = hasAi ? '${aiOp.crop ?? 'Plant Leaf'} — ${aiOp.condition ?? 'Analyzed'}' : null;
     final intro = scan != null
-        ? (scan.abstained
-            ? 'Your recent scan was uncertain (${(scan.confidence * 100).toStringAsFixed(0)}%). '
-                'Ask how to capture a clearer tomato leaf or describe visible symptoms below.'
-            : 'Loaded context for ${services.labels.displayNameOf(scan.predictedClass)} '
-                '(${(scan.confidence * 100).toStringAsFixed(1)}%). Ask about causes, treatment, or prevention.')
-        : 'Ask evidence-based questions about tomato diseases, soil health, irrigation, or Integrated Pest Management.';
+        ? (hasAi
+            ? 'Loaded AI analysis for $aiTitle. Ask about visible symptoms, likely causes, safe care, or prevention.'
+            : (scan.abstained
+                ? 'Your recent scan was uncertain (${(scan.confidence * 100).toStringAsFixed(0)}%). '
+                    'Ask how to capture a clearer leaf or describe visible symptoms below.'
+                : 'Loaded context for ${services.labels.displayNameOf(scan.predictedClass)} '
+                    '(${(scan.confidence * 100).toStringAsFixed(1)}%). Ask about causes, treatment, or prevention.'))
+        : 'Ask evidence-based questions about plant diseases, soil health, irrigation, or Integrated Pest Management.';
     _messages.add(_ChatMsg(
       isUser: false,
       text: intro,
-      followUps: scan != null && !scan.abstained
+      followUps: hasAi
           ? [
-              'How do I treat ${services.labels.displayNameOf(scan.predictedClass)}?',
-              'What causes this disease?',
-              'How can I prevent it in the future?',
+              'How can I manage ${aiOp.condition ?? 'this leaf issue'} safely?',
+              'What causes ${aiOp.condition ?? 'this condition'}?',
+              'How do I prevent spread to nearby plants?',
             ]
-          : const [
-              'What are common tomato leaf diseases?',
-              'How can I prevent tomato late blight?',
-            ],
+          : (scan != null && !scan.abstained
+              ? [
+                  'How do I treat ${services.labels.displayNameOf(scan.predictedClass)}?',
+                  'What causes this disease?',
+                  'How can I prevent it in the future?',
+                ]
+              : const [
+                  'What are common leaf diseases?',
+                  'How can I prevent fungal blight?',
+                ]),
       disclaimer: S.disclaimer,
       offline: true,
     ));
@@ -119,8 +130,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           ai: aiOp,
         ).confirmed;
-    final effectiveAbstained = scan == null ? null : (scan.abstained || notConfirmed);
-    final predClass = (scan == null || effectiveAbstained == true) ? null : scan.predictedClass;
+    final effectiveAbstained = scan == null
+        ? null
+        : (aiOp?.isOk == true ? aiOp!.isUnsure : (scan.abstained || notConfirmed));
+    final predClass = (scan == null || effectiveAbstained == true)
+        ? null
+        : (aiOp?.isOk == true ? aiOp!.matchedClassCode : scan.predictedClass);
 
     _ChatMsg reply;
     if (signedIn) {

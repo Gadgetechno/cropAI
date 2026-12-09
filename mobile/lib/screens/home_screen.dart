@@ -300,9 +300,11 @@ class HomeScreen extends ConsumerWidget {
                             const Spacer(),
                             if (hasRecent)
                               Text(
-                                latestScan.abstained
-                                    ? 'Scan: Uncertain'
-                                    : services.labels.displayNameOf(latestScan.predictedClass),
+                                (aiOp?.isOk == true && !aiOp!.isUnsure)
+                                    ? '${aiOp.crop ?? 'Leaf'} — ${aiOp.condition ?? ''}'
+                                    : (latestScan.abstained
+                                        ? 'Scan: Uncertain'
+                                        : services.labels.displayNameOf(latestScan.predictedClass)),
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
                               ),
                           ],
