@@ -6,11 +6,12 @@ from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+_BACKEND_ENV = Path(__file__).resolve().parents[2] / ".env"
 DEV_SIGNING_KEY = "dev-only-insecure-signing-key-change-me-000000"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="CROPCARE_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="CROPCARE_", env_file=(str(_BACKEND_ENV), ".env"), extra="ignore")
 
     env: str = "development"
     database_url: str = "sqlite:///./cropcare_dev.db"

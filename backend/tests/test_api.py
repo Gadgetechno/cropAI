@@ -211,6 +211,8 @@ def test_google_login_verifies_rs256_id_token(client, monkeypatch):
     from app.services import google_auth
 
     # 1. Fails cleanly with 503 when not configured
+    monkeypatch.setenv("CROPCARE_GOOGLE_CLIENT_IDS", "")
+    get_settings.cache_clear()
     r_unconf = client.post("/api/v1/auth/google", json={"id_token": "x" * 30})
     assert r_unconf.status_code == 503
 

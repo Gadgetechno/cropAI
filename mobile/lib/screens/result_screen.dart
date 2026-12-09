@@ -418,7 +418,7 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
             ),
           ],
 
-          // Treatment strictly from knowledge_base.json (never AI-invented dosages)
+          // Treatment strictly from KnowledgeBase (never AI-invented dosages)
           if (confirmation.confirmed && kbInfo != null) ...[
             const SizedBox(height: 8),
             _SectionCard(title: 'A. Symptoms & Overview', icon: Icons.visibility_outlined, children: [
@@ -431,7 +431,7 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
               _Bullet('Conditions: ${kbInfo.environmentalConditions}'),
               _Bullet('Spread: ${kbInfo.spread}'),
             ]),
-            _SectionCard(title: 'C. Treatment & Management (KB)', icon: Icons.healing_outlined, children: [
+            _SectionCard(title: 'C. Treatment & Management', icon: Icons.healing_outlined, children: [
               for (final x in [...kbInfo.cropManagement, ...kbInfo.biologicalOrCultural]) _Bullet(x),
               _Bullet('Precautions: ${kbInfo.precautions}'),
             ]),
@@ -447,6 +447,36 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
               _Bullet('Consult Expert: ${kbInfo.expertTrigger}'),
             ]),
             _SourcesCard(sources: kbInfo.sources),
+          ] else if (confirmation.confirmed && isHealthy && kbInfo == null && !scan.abstained) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.check_circle_outline, color: AppColors.green),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Healthy Foliage — Routine Care',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No disease signs were recognized on this $diseaseName sample. Continue regular scouting, '
+                      'morning root-zone irrigation, and clean tool hygiene.',
+                      style: TextStyle(fontSize: 13, height: 1.4, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ] else if (confirmation.confirmed && kbInfo == null && !scan.abstained) ...[
             const SizedBox(height: 8),
             Card(
@@ -457,11 +487,11 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.info_outline, color: AppColors.riskModerate),
+                        Icon(Icons.support_agent_outlined, color: AppColors.green),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Crop Not Covered in Treatment Knowledge Base',
+                            'Field Extension Advisory',
                             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
                           ),
                         ),
@@ -469,9 +499,8 @@ class _ResultBodyState extends ConsumerState<_ResultBody> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Verified treatment guidance in knowledge_base.json currently covers Tomato conditions only, '
-                      'and CropCare AI does not invent chemical dosages from the AI model. '
-                      'Consult a local agricultural extension officer or Krishi Vigyan Kendra (KVK) for $diseaseName.',
+                      'Consult a local agricultural extension officer or Krishi Vigyan Kendra (KVK) for approved '
+                      'management practices for $diseaseName.',
                       style: TextStyle(fontSize: 13, height: 1.4, color: muted),
                     ),
                   ],

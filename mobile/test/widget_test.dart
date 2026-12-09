@@ -49,10 +49,16 @@ void main() {
 
     final kbRaw = File('assets/shared/knowledge_base.json').readAsStringSync();
     final kb = KnowledgeBase.fromJson(jsonDecode(kbRaw) as Map<String, dynamic>);
-    // Tomato disease has KB treatment
-    expect(kb.byCode('tomato_early_blight'), isNotNull);
-    // Non-tomato PlantDoc crop is intentionally not in tomato KB (no invented treatment)
-    expect(kb.byCode('apple_scab'), isNull);
+    // Every diseased PlantDoc class should now have verified KB guidance
+    for (final c in lm.classes) {
+      if (!c.isHealthy) {
+        expect(kb.byCode(c.code), isNotNull, reason: 'Missing KB guidance for ${c.code}');
+      }
+    }
+    // ResultScreen must never show raw KB-missing dev warning
+    final resultSrc = File('lib/screens/result_screen.dart').readAsStringSync();
+    expect(resultSrc.contains('Crop Not Covered in Treatment Knowledge Base'), false);
+    expect(resultSrc.contains('knowledge_base.json'), false);
     expect(S.appName, 'CropCare AI');
   });
 

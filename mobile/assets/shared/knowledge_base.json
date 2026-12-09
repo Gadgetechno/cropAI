@@ -438,6 +438,376 @@
         {"title": "Management of Tomato Leaf Curl Virus Disease", "org": "ICAR-IIHR", "url": "https://www.iihr.res.in/"},
         {"title": "PlantwisePlus Knowledge Bank: TYLCV", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
       ]
+    },
+    "apple_scab": {
+      "disease_name": "Apple Scab",
+      "affected_crops": ["Apple", "Crabapple"],
+      "overview": "Apple scab is a major fungal disease that overwinters in fallen leaves and releases wind-borne spores during spring rains, producing velvety olive-green to dark brown lesions on leaves and corky scabs on fruit.",
+      "symptoms": [
+        "Olive-green spots with fuzzy or velvety margins on upper or lower leaf surfaces",
+        "Spots darken to brown or black and coalesce, leading to premature leaf drop",
+        "Rough, corky brown scab lesions and cracking on developing fruit"
+      ],
+      "causes": {
+        "agent": "Venturia inaequalis",
+        "type": "Fungal",
+        "environmental_conditions": "Cool, wet spring weather with prolonged leaf wetness during rain events.",
+        "spread": "Ascospores released from overwintered leaf litter on the orchard floor during spring rain, followed by secondary summer conidia splashed by rain."
+      },
+      "treatment": {
+        "crop_management": [
+          "Prune trees cleanly to open the canopy for faster leaf drying after rain.",
+          "Collect, shred, or destroy fallen leaves in autumn to cut overwintering inoculum."
+        ],
+        "biological_or_cultural": [
+          "Time protective orchard sprays (where locally approved) using local wet-period risk advisories (Mills Table) ahead of spring rains."
+        ],
+        "precautions": "Confirm product registration, label rates, and pre-harvest intervals with your local horticultural extension office or KVK."
+      },
+      "prevention": {
+        "crop_rotation": "Remove wild crabapple hosts near commercial blocks where practical.",
+        "sanitation": "Clear fallen leaf litter in autumn or incorporate it into soil/compost away from trees.",
+        "irrigation": "Avoid wetting foliage with high-angle sprinklers.",
+        "resistant_varieties": "Plant scab-resistant apple cultivars such as Liberty, Freedom, or Enterprise where suited to your region."
+      },
+      "recommendations": {
+        "immediate": "Prune crowded shoots to improve airflow and monitor emerging leaves after spring rain.",
+        "long_term": "Maintain orchard floor sanitation each autumn and replant with resistant cultivars.",
+        "expert_trigger": "Consult an orchard advisor or KVK if lesions spread onto blossoms or young fruitlets."
+      },
+      "sources": [
+        {"title": "Apple Pest Management Guidelines: Apple Scab", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Venturia inaequalis", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "apple_rust": {
+      "disease_name": "Cedar-Apple Rust",
+      "affected_crops": ["Apple", "Crabapple", "Juniper / Red Cedar (alternate host)"],
+      "overview": "Cedar-apple rust is a fungal disease requiring two alternate hosts (apple and eastern red cedar / juniper). During warm spring rains, orange gelatinous spore horns on cedar galls release wind-borne spores that infect apple leaves and fruit.",
+      "symptoms": [
+        "Bright yellow-to-orange spots on the upper surface of apple leaves",
+        "Tiny black specks and raised cup-like spore structures (aecia) on the leaf underside",
+        "Sunken orange lesions near the blossom end of young fruit"
+      ],
+      "causes": {
+        "agent": "Gymnosporangium juniperi-virginianae",
+        "type": "Fungal",
+        "environmental_conditions": "Warm spring rains activating swollen galls on nearby juniper/cedar trees during tight-cluster to petal-fall stages.",
+        "spread": "Wind-blown basidiospores travel from cedar galls to apple foliage in spring; summer spores later infect junipers."
+      },
+      "treatment": {
+        "crop_management": [
+          "Inspect nearby wild junipers/eastern red cedars and prune visible woody galls before spring swells.",
+          "Maintain healthy tree vigor through balanced orchard nutrition."
+        ],
+        "biological_or_cultural": [
+          "Where local extension schedules advise protective sprays on susceptible trees, protection focuses strictly on spring bloom periods when juniper galls are active."
+        ],
+        "precautions": "Consult your local horticultural advisor or KVK before applying any fungicide and follow label instructions strictly."
+      },
+      "prevention": {
+        "crop_rotation": "Separate apple plantings from alternate Juniperus hosts where feasible.",
+        "sanitation": "Remove woody galls from ornamental junipers before spring rains.",
+        "irrigation": "Water at the root zone in morning hours.",
+        "resistant_varieties": "Choose apple varieties rated resistant or tolerant to cedar-apple rust."
+      },
+      "recommendations": {
+        "immediate": "Check nearby cedars/junipers for orange gelatinous galls after spring rains.",
+        "long_term": "Favour rust-resistant apple cultivars when establishing new trees.",
+        "expert_trigger": "Seek KVK or extension advice if heavy defoliation or fruit spotting appears."
+      },
+      "sources": [
+        {"title": "Apple Disease Management Guidelines", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Gymnosporangium juniperi-virginianae", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "bell_pepper_leaf_spot": {
+      "disease_name": "Bacterial Leaf Spot of Bell Pepper",
+      "affected_crops": ["Bell Pepper (Capsicum)", "Tomato"],
+      "overview": "Bacterial leaf spot causes water-soaked lesions on pepper leaves that turn dark brown or necrotic, often triggering yellow halos and severe premature leaf drop that exposes peppers to sunscald.",
+      "symptoms": [
+        "Small, water-soaked spots on leaves that turn dark brown to black",
+        "Yellowing and early dropping (defoliation) of infected lower leaves",
+        "Raised, corky scab-like spots on fruits"
+      ],
+      "causes": {
+        "agent": "Xanthomonas spp.",
+        "type": "Bacterial",
+        "environmental_conditions": "Warm temperatures (24–30 °C), high humidity, frequent rain, and overhead watering.",
+        "spread": "Splashing water, contaminated seed or transplants, infected crop debris, and touching wet plants."
+      },
+      "treatment": {
+        "crop_management": [
+          "Avoid harvesting, staking, or pruning while pepper foliage is wet.",
+          "Switch to drip or furrow irrigation at the plant base and remove heavily spotted lower leaves."
+        ],
+        "biological_or_cultural": [
+          "Locally recommended copper protectants or bio-antagonists may suppress spread only if started early per local extension advice."
+        ],
+        "precautions": "Do not apply unverified sprays; confirm approved products and pre-harvest intervals with your KVK."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate away from pepper, tomato, and eggplant for 2–3 years.",
+        "sanitation": "Use certified disease-free seed/transplants and disinfect stakes and tools.",
+        "irrigation": "Irrigate at the base early in the day so canopy dries rapidly.",
+        "resistant_varieties": "Plant regionally adapted bell pepper hybrids with bacterial spot resistance (Bs genes)."
+      },
+      "recommendations": {
+        "immediate": "Halt overhead watering and avoid handling wet pepper plants.",
+        "long_term": "Adopt certified seed and 3-year non-solanaceous crop rotation.",
+        "expert_trigger": "Contact an agronomist or KVK if leaf drop accelerates across the upper canopy."
+      },
+      "sources": [
+        {"title": "Bacterial Spot of Pepper & Tomato", "org": "Cornell Vegetable Pathology", "url": "https://www.vegetables.cornell.edu/"},
+        {"title": "Pepper Pest Management Guidelines", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"}
+      ]
+    },
+    "corn_gray_leaf_spot": {
+      "disease_name": "Gray Leaf Spot of Corn",
+      "affected_crops": ["Corn / Maize"],
+      "overview": "Gray leaf spot is a foliar fungal disease causing long, narrow rectangular tan-to-gray lesions bounded sharply by leaf veins. It overwinters on surface corn residue and spreads upward around tasseling in warm, humid weather.",
+      "symptoms": [
+        "Small tan spots with yellow halos that elongate into narrow rectangular lesions",
+        "Lesion margins run parallel along secondary leaf veins",
+        "Lower leaves blight first and lesions turn gray during humid weather"
+      ],
+      "causes": {
+        "agent": "Cercospora zeae-maydis",
+        "type": "Fungal",
+        "environmental_conditions": "Warm temperatures (21–32 °C) combined with high relative humidity (>90%) and prolonged leaf wetness.",
+        "spread": "Overwintered spores on surface corn stubble carried by wind and splashing rain."
+      },
+      "treatment": {
+        "crop_management": [
+          "Scout lower and ear leaves before tasseling (VT) to monitor upward lesion progression.",
+          "Incorporate crop residue after harvest where soil erosion risk allows."
+        ],
+        "biological_or_cultural": [
+          "Where local extension thresholds indicate economic benefit, timely management focuses on protecting the ear leaf between VT and R1."
+        ],
+        "precautions": "Consult your local extension agronomist or KVK before any foliar fungicide application and adhere to label directions."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate corn with non-host crops such as soybean or legumes for 1–2 years.",
+        "sanitation": "Manage infected surface corn stover between seasons.",
+        "irrigation": "Schedule center-pivot or overhead irrigation to avoid prolonged overnight leaf wetness.",
+        "resistant_varieties": "Select corn hybrids with strong genetic resistance ratings for gray leaf spot."
+      },
+      "recommendations": {
+        "immediate": "Scout the ear leaf and below ahead of tasseling, especially in continuous corn fields.",
+        "long_term": "Combine resistant hybrids with crop rotation and residue management.",
+        "expert_trigger": "Consult an agronomist if lesions reach near the ear leaf before silking."
+      },
+      "sources": [
+        {"title": "Corn Disease Management: Gray Leaf Spot", "org": "Purdue Extension", "url": "https://extension.purdue.edu/"},
+        {"title": "Crop Disease Scouting Guides", "org": "Iowa State University Extension", "url": "https://crops.extension.iastate.edu/"}
+      ]
+    },
+    "corn_leaf_blight": {
+      "disease_name": "Northern Corn Leaf Blight",
+      "affected_crops": ["Corn / Maize", "Sorghum (related strains)"],
+      "overview": "Northern corn leaf blight produces large, elongated cigar-shaped grayish-green or tan lesions on maize leaves, reducing photosynthetic leaf area during grain fill under moderate temperatures and heavy dew or rain.",
+      "symptoms": [
+        "Long elliptical or cigar-shaped grayish-green lesions (2.5–15 cm) turning tan-brown",
+        "Dark olive-gray spore growth visible inside older lesions during high humidity",
+        "Coalescing lesions blight entire leaves and predispose stalks to lodging"
+      ],
+      "causes": {
+        "agent": "Exserohilum turcicum (Setosphaeria turcica)",
+        "type": "Fungal",
+        "environmental_conditions": "Moderate temperatures (18–27 °C) with frequent rain, heavy dews, or fog causing prolonged leaf wetness.",
+        "spread": "Wind-borne and rain-splashed conidia arising from infested corn residue."
+      },
+      "treatment": {
+        "crop_management": [
+          "Scout hybrids before and at tasseling to track whether upper leaves remain clean.",
+          "Harvest affected fields promptly to limit stalk rot and lodging losses."
+        ],
+        "biological_or_cultural": [
+          "Consult local extension scouting thresholds before deciding on any VT–R1 foliar fungicide intervention on susceptible hybrids."
+        ],
+        "precautions": "Always follow local KVK or extension guidance, FRAC rotation rules, and label precautions."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate out of corn for at least 1 year (2 years in reduced-tillage fields).",
+        "sanitation": "Promote residue decomposition after harvest to reduce surviving inoculum.",
+        "irrigation": "Avoid frequent light irrigations late in the afternoon.",
+        "resistant_varieties": "Plant corn hybrids containing major resistance genes (Ht genes) or high polygenic blight tolerance."
+      },
+      "recommendations": {
+        "immediate": "Assess lesion density on leaves below the ear leaf prior to tasseling.",
+        "long_term": "Prioritize resistant hybrids and rotate out of continuous corn.",
+        "expert_trigger": "Contact a local agronomist if lesions appear on upper leaves at or before tasseling."
+      },
+      "sources": [
+        {"title": "Northern Corn Leaf Blight Scouting & Management", "org": "Purdue Extension", "url": "https://extension.purdue.edu/"},
+        {"title": "Integrated Crop Management: Corn Leaf Blights", "org": "Iowa State University Extension", "url": "https://crops.extension.iastate.edu/"}
+      ]
+    },
+    "corn_rust": {
+      "disease_name": "Common Rust of Corn",
+      "affected_crops": ["Corn / Maize", "Sweet Corn"],
+      "overview": "Common rust forms scattered cinnamon-brown pustules on both upper and lower leaf surfaces during cool-to-mild humid weather, darkening to black as the season progresses.",
+      "symptoms": [
+        "Small, elongated golden- to cinnamon-brown raised pustules on upper and lower leaf surfaces",
+        "Ruptured leaf epidermis releasing powdery reddish-brown spores that rub off onto fingers",
+        "Pustules turn dark brown-black late in the season"
+      ],
+      "causes": {
+        "agent": "Puccinia sorghi",
+        "type": "Fungal",
+        "environmental_conditions": "Mild temperatures (16–24 °C), high humidity, and heavy dew.",
+        "spread": "Wind-carried urediniospores arriving over long distances during the growing season."
+      },
+      "treatment": {
+        "crop_management": [
+          "Field corn with moderate resistance rarely needs intervention; focus scouting on susceptible sweet corn or late plantings.",
+          "Inspect both leaf surfaces cleanly to distinguish common rust from southern rust."
+        ],
+        "biological_or_cultural": [
+          "Where local extension recommends protection in high-value sweet corn, action is guided by early pustule density and forecast temperatures."
+        ],
+        "precautions": "Seek local KVK or extension officer verification before selecting any registered protectant."
+      },
+      "prevention": {
+        "crop_rotation": "Avoid staggering adjacent early and very late sweet corn blocks where rust can jump directly.",
+        "sanitation": "Eliminate volunteer corn seedlings near new fields.",
+        "irrigation": "Irrigate early in the day to limit overnight dew duration.",
+        "resistant_varieties": "Choose resistant sweet corn and hybrid field corn cultivars (Rp resistance genes)."
+      },
+      "recommendations": {
+        "immediate": "Confirm pustule distribution across upper vs lower leaf surfaces and check hybrid rating.",
+        "long_term": "Plant rust-resistant hybrids, especially for late-season corn.",
+        "expert_trigger": "Contact an agronomist if dense pustules develop across ear leaves on sweet corn prior to silking."
+      },
+      "sources": [
+        {"title": "Common & Southern Rust of Corn", "org": "Iowa State University Extension", "url": "https://crops.extension.iastate.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Puccinia sorghi", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "potato_early_blight": {
+      "disease_name": "Early Blight of Potato",
+      "affected_crops": ["Potato", "Tomato", "Eggplant (Brinjal)"],
+      "overview": "Early blight on potato is a fungal disease affecting older lower foliage first with characteristic concentric target-like brown rings and yellowing, reducing tuber bulking when severe.",
+      "symptoms": [
+        "Dark brown to black spots with concentric rings ('bullseye' pattern) bounded by leaf veins on older leaves",
+        "Yellow halo around older lesions followed by leaf senescence",
+        "Sunken, dark, dry leathery skin lesions on harvested tubers"
+      ],
+      "causes": {
+        "agent": "Alternaria solani",
+        "type": "Fungal",
+        "environmental_conditions": "Warm weather alternating with heavy dew, rain, or overhead irrigation; nutrient- or drought-stressed plants are extra vulnerable.",
+        "spread": "Wind-blown conidia and splashing water from infested crop debris in soil."
+      },
+      "treatment": {
+        "crop_management": [
+          "Maintain balanced fertilization (adequate nitrogen, potassium, and phosphorus) and steady irrigation to minimize plant stress.",
+          "Allow potato skins to set cleanly before harvest and avoid bruising tubers."
+        ],
+        "biological_or_cultural": [
+          "Protective fungicides (only when recommended by local extension or KVK schedules) are rotated across modes of action."
+        ],
+        "precautions": "Observe label instructions, resistance-management rotation, and pre-harvest intervals strictly."
+      },
+      "prevention": {
+        "crop_rotation": "Rotate potato, tomato, and eggplant with cereals or legumes for 2–3 years.",
+        "sanitation": "Destroy potato cull piles and post-harvest haulms away from production plots.",
+        "irrigation": "Water in the morning and avoid frequent late-evening overhead wetting.",
+        "resistant_varieties": "Plant locally recommended potato cultivars with early-blight tolerance."
+      },
+      "recommendations": {
+        "immediate": "Check crop fertility and irrigation consistency and remove severely blighted lower haulms in small plots.",
+        "long_term": "Use certified disease-free seed tubers and 3-year non-solanaceous rotation.",
+        "expert_trigger": "Consult your local KVK or extension specialist if lesions move rapidly into upper canopy before tuber bulking."
+      },
+      "sources": [
+        {"title": "Potato Pest Management Guidelines: Early Blight", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Alternaria solani", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "potato_late_blight": {
+      "disease_name": "Late Blight of Potato",
+      "affected_crops": ["Potato", "Tomato"],
+      "overview": "Potato late blight is an aggressive oomycete ('water mold') disease that causes water-soaked black lesions with white underside mold during cool, wet weather and can rapidly ruin foliage and tubers.",
+      "symptoms": [
+        "Irregular water-soaked pale-to-dark green lesions turning purplish-brown or black",
+        "Delicate white downy spore ring at the lesion margin on the leaf underside in humid mornings",
+        "Firm, reddish-brown granular rot beneath the skin of infected tubers"
+      ],
+      "causes": {
+        "agent": "Phytophthora infestans",
+        "type": "Oomycete (water mold)",
+        "environmental_conditions": "Cool-to-mild temperatures (10–25 °C) with fog, prolonged rain, or >90% relative humidity.",
+        "spread": "Wind-borne sporangia traveling rapidly between fields and surviving inside infected seed tubers or cull piles."
+      },
+      "treatment": {
+        "crop_management": [
+          "Scout low-lying, shaded, and downwind edges daily after cool rains.",
+          "Eliminate isolated early foci in small plots immediately and hill soil well over tubers to shield them from washed spores.",
+          "Kill or remove infected haulms before digging so spores do not contact tubers at harvest."
+        ],
+        "biological_or_cultural": [
+          "Promptly ask your local KVK or potato extension service about approved protectant/oomycete control options suited to current blight alerts."
+        ],
+        "precautions": "Never apply unverified mixtures; use only locally registered products at approved rates and pre-harvest intervals."
+      },
+      "prevention": {
+        "crop_rotation": "Practice 2–3 year rotation away from potato and tomato and destroy all volunteer potato plants.",
+        "sanitation": "Plant strictly certified healthy whole seed tubers and bury or destroy cull piles before emergence.",
+        "irrigation": "Stop overhead watering during humid/blight-risk weather.",
+        "resistant_varieties": "Adopt late-blight resistant potato cultivars recommended by agricultural research institutes (e.g., ICAR-CPRI / local extensions)."
+      },
+      "recommendations": {
+        "immediate": "Halt overhead irrigation, check tubers for surface exposure, and inspect surrounding plants closely.",
+        "long_term": "Ensure proper tuber hilling, certified seed, and vigilant weather-based scouting.",
+        "expert_trigger": "Contact a KVK or agronomist immediately upon confirming active late blight so neighborhood fields are alerted."
+      },
+      "sources": [
+        {"title": "Potato Pest Management Guidelines: Late Blight", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"},
+        {"title": "PlantwisePlus Knowledge Bank: Phytophthora infestans", "org": "CABI", "url": "https://plantwiseplusknowledgebank.org/"}
+      ]
+    },
+    "squash_powdery_mildew": {
+      "disease_name": "Powdery Mildew of Squash",
+      "affected_crops": ["Squash", "Pumpkin", "Cucumber", "Melon (Cucurbits)"],
+      "overview": "Cucurbit powdery mildew forms white powdery spots across upper and lower leaf surfaces and petioles, thriving even without rain in warm, shaded canopies and causing early leaf death and fruit sunscald.",
+      "symptoms": [
+        "Talcum-like white powdery circular spots on upper and lower leaf surfaces and stems",
+        "Infected leaves turn yellow, wither, and become brittle prematurely",
+        "Exposed developing squash suffers sunscald and lower sugar/dry-matter quality"
+      ],
+      "causes": {
+        "agent": "Podosphaera xanthii",
+        "type": "Fungal",
+        "environmental_conditions": "Warm temperatures, shaded dense canopies, and high humidity; spores do not require free water to germinate.",
+        "spread": "Wind-borne conidia carried over long distances across cucurbit plantings."
+      },
+      "treatment": {
+        "crop_management": [
+          "Scout the undersides of older shaded crown leaves weekly once vines begin to run.",
+          "Maintain healthy spacing and balanced nutrition so lower leaves receive light and airflow."
+        ],
+        "biological_or_cultural": [
+          "Where approved by local extension guidance, horticultural oils, potassium bicarbonate, or targeted protectants help suppress early white colonies (avoid applying sulfur in high heat >32 °C or on sulfur-sensitive squash varieties)."
+        ],
+        "precautions": "Rotate fungicide FRAC groups because Podosphaera xanthii rapidly develops resistance; check plant-sensitivity notes on labels via your KVK."
+      },
+      "prevention": {
+        "crop_rotation": "Avoid planting consecutive cucurbit crops in the same plot and destroy old vines cleanly after harvest.",
+        "sanitation": "Clear cucurbit weeds and old crop residue promptly.",
+        "irrigation": "Avoid water stress while maintaining drip irrigation to keep foliage vigorous.",
+        "resistant_varieties": "Select powdery mildew-tolerant squash hybrids (PMR cultivars) recommended locally."
+      },
+      "recommendations": {
+        "immediate": "Inspect shaded lower leaves underneath the canopy and check whether tolerant cultivars or early approved cultural sprays are warranted.",
+        "long_term": "Adopt PM-resistant squash cultivars and wide plant spacing.",
+        "expert_trigger": "Contact a local KVK or horticultural officer if mildew spreads to upper canopy leaves during fruit sizing."
+      },
+      "sources": [
+        {"title": "Cucurbits Pest Management: Powdery Mildew", "org": "UC IPM (University of California)", "url": "https://ipm.ucanr.edu/"},
+        {"title": "Managing Powdery Mildew of Cucurbits", "org": "Cornell Vegetable Pathology", "url": "https://www.vegetables.cornell.edu/"}
+      ]
     }
   },
   "general_topics": [
