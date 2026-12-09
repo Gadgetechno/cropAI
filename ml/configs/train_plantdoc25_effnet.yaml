@@ -1,0 +1,38 @@
+seed: 42
+crop_code: plantdoc
+label_map: ../shared/label_map_plantdoc.json
+include_rejection: false
+
+data:
+  manifest: data/manifests/plantdoc25_manifest.csv
+  image_size: 224
+  num_workers: 0
+  train_sources: [plantdoc]
+  finetune_sources: []
+
+model:
+  arch: efficientnet_b0
+  pretrained: true
+  dropout: 0.2
+
+train:
+  epochs_head: 12
+  epochs_full: 25
+  batch_size: 16
+  lr_head: 2.0e-3
+  lr_full: 4.0e-4
+  weight_decay: 1.0e-4
+  label_smoothing: 0.05
+  amp: false
+  class_weighting: none
+  balanced_sampling: true
+  early_stop_patience: 8
+
+calibration:
+  method: temperature
+  target_selective_precision: 0.85
+  min_coverage: 0.30
+
+export:
+  model_version_prefix: plantdoc25-effnetb0
+  out_dir: artifacts/export

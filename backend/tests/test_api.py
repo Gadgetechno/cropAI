@@ -194,3 +194,72 @@ def test_rag_assistant_context_and_grounding(client):
     )
     assert r4.status_code == 200
     assert r4.json()["topic"] == "soil_nutrition"
+
+
+def test_crops_also_lists_plantdoc_25_classes(client):
+    h = register(client)
+    crops = client.get("/api/v1/crops", headers=h).json()
+    pd_crop = next(c for c in crops if c["code"] == "plantdoc")
+    assert len(pd_crop["classes"]) == 25
+
+
+def test_google_login_verifies_rs256_id_token(client, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    import jwt as pyjwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from app.core.config import get_settings
+    from app.services import google_auth
+
+    # 1. Fails cleanly with 503 when not configured
+    r_unconf = client.post("/api/v1/auth/google", json={"id_token": "x" * 30})
+    assert r_unconf.status_code == 503
+
+    priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pub = priv.public_key()
+    kid = "test-kid-1"
+    monkeypatch.setattr(google_auth, "_get_signing_key", lambda k: pub if k == kid else None)
+    monkeypatch.setenv("CROPCARE_GOOGLE_CLIENT_IDS", "web-client-123.apps.googleusercontent.com")
+    get_settings.cache_clear()
+    try:
+        now = datetime.now(timezone.utc)
+        tok = pyjwt.encode(
+            {
+                "iss": "https://accounts.google.com",
+                "aud": "web-client-123.apps.googleusercontent.com",
+                "sub": "google-sub-999",
+                "email": "gfarmer@example.com",
+                "email_verified": True,
+                "name": "Google Farmer",
+                "iat": int(now.timestamp()),
+                "exp": int((now + timedelta(minutes=10)).timestamp()),
+            },
+            priv,
+            algorithm="RS256",
+            headers={"kid": kid},
+        )
+        r_ok = client.post("/api/v1/auth/google", json={"id_token": tok})
+        assert r_ok.status_code == 200, r_ok.text
+        bearer = {"Authorization": f"Bearer {r_ok.json()['access_token']}"}
+        me = client.get("/api/v1/me", headers=bearer).json()
+        assert me["email"] == "gfarmer@example.com"
+        assert me["display_name"] == "Google Farmer"
+
+        # Password login against a Google-only account returns 401 without crashing
+        r_pw = client.post("/api/v1/auth/login", json={"email": "gfarmer@example.com", "password": "anything"})
+        assert r_pw.status_code == 401
+
+        # Wrong audience fails with 401
+        bad_aud = pyjwt.encode(
+            {
+                "iss": "https://accounts.google.com",
+                "aud": "wrong-client-id",
+                "sub": "google-sub-999",
+                "exp": int((now + timedelta(minutes=10)).timestamp()),
+            },
+            priv,
+            algorithm="RS256",
+            headers={"kid": kid},
+        )
+        assert client.post("/api/v1/auth/google", json={"id_token": bad_aud}).status_code == 401
+    finally:
+        get_settings.cache_clear()

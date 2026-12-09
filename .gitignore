@@ -17,6 +17,8 @@ __pycache__/
 *.key
 *-firebase-adminsdk-*.json
 secrets/
+secrets.json
+**/secrets.json
 
 # ML data & training artifacts (large / licensed / private)
 ml/data/

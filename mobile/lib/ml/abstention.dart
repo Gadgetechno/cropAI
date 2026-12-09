@@ -28,8 +28,6 @@ AbstentionDecision decideAbstention(List<double> probs, double threshold, Qualit
     reason = 'no_leaf_detected';
   } else if (quality.blocking) {
     reason = 'poor_image_quality';
-  } else if (probs.length > 10 && top == 10) {
-    reason = 'not_a_tomato_leaf';
   } else if (!(conf >= threshold)) {
     reason = 'low_confidence';
   }

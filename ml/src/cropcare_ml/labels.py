@@ -41,8 +41,8 @@ def load_label_map(path: str | Path, include_rejection: bool = False) -> LabelMa
         # Field images are expected to be stored in folders named by class code.
         aliases["field"][normalise(c["code"])] = c["index"]
     healthy = [c["index"] for c in classes if c["is_healthy"]]
-    if len(healthy) != 1:
-        raise ValueError("exactly one healthy class expected")
+    if len(healthy) < 1:
+        raise ValueError("at least one healthy class expected")
 
     codes = [c["code"] for c in classes]
     display_names = [c["display_name"] for c in classes]

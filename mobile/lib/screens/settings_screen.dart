@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../app/providers.dart';
 import '../app/services.dart';
 import '../app/session.dart';
+import '../core/config.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
 
@@ -49,6 +50,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _syncing = false;
         _syncStatusMsg = res.describe();
       });
+    }
+  }
+
+  Future<void> _editServerUrl(AppServices services) async {
+    final c = TextEditingController(text: services.api.currentBaseUrl);
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Backend Server URL'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Enter your PC Wi-Fi URL (e.g. http://172.21.161.176:8000):', style: TextStyle(fontSize: 13)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: c,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'http://192.168.1.10:8000'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, AppConfig.apiBaseUrl), child: const Text('Reset')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (updated == null || updated.isEmpty) return;
+    await services.prefs.setString(prefServerBaseUrl, updated);
+    services.api.updateBaseUrl(updated);
+    ref.invalidate(farmsProvider);
+    ref.invalidate(alertsProvider);
+    ref.invalidate(profileProvider);
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Server URL set to ${services.api.currentBaseUrl}')));
     }
   }
 
@@ -211,7 +250,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   _InfoRow('Model Version', services.classifier.meta.modelVersion, muted),
                   const SizedBox(height: 6),
-                  _InfoRow('Classes', '${services.classifier.meta.labels.length} (incl. non-tomato rejection)', muted),
+                  _InfoRow('Classes', '${services.classifier.meta.labels.length} (${services.labels.displayName})', muted),
+                  const SizedBox(height: 6),
+                  _InfoRow('AI Second Opinion', services.aiVision.isConfigured ? AppConfig.aiModel : 'Not configured', muted),
                   const SizedBox(height: 6),
                   _InfoRow('Knowledge Base', services.knowledgeBase.version, muted),
                   const SizedBox(height: 6),
@@ -223,11 +264,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // 5. Sync & Local Data
           const SizedBox(height: 18),
-          const _SectionHeader('Sync & Privacy'),
+          const _SectionHeader('Sync, Server & Privacy'),
           Card(
             margin: EdgeInsets.zero,
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.wifi, color: AppColors.green),
+                  title: const Text('PC Wi-Fi Backend URL'),
+                  subtitle: Text(services.api.currentBaseUrl),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editServerUrl(services),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.cloud_sync_outlined, color: AppColors.green),
                   title: const Text('Cloud Metadata Sync'),

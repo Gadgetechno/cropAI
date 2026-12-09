@@ -90,7 +90,20 @@ def main() -> None:
 
     size, tc = cfg["data"]["image_size"], cfg["train"]
     dl_kw = dict(batch_size=tc["batch_size"], num_workers=cfg["data"]["num_workers"], pin_memory=True)
-    train_dl = DataLoader(ManifestDataset(train_df, train_transform(size)), shuffle=True, drop_last=True, **dl_kw)
+    sampler = None
+    if tc.get("balanced_sampling", False):
+        lbls = np.asarray(train_df["label_index"].tolist(), dtype=int)
+        counts = np.bincount(lbls, minlength=lm.num_classes).astype(float)
+        counts[counts == 0] = 1.0
+        sample_weights = torch.tensor([1.0 / counts[y] for y in lbls], dtype=torch.double)
+        sampler = torch.utils.data.WeightedRandomSampler(sample_weights, num_samples=len(train_df), replacement=True)
+    train_dl = DataLoader(
+        ManifestDataset(train_df, train_transform(size)),
+        shuffle=(sampler is None),
+        sampler=sampler,
+        drop_last=(len(train_df) % tc["batch_size"] == 1),
+        **dl_kw,
+    )
     val_dl = DataLoader(ManifestDataset(val_df, eval_transform(size)), shuffle=False, **dl_kw)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

@@ -1,0 +1,33 @@
+{
+  "crop_code": "plantdoc",
+  "display_name": "Multi-Crop PlantDoc (25 classes)",
+  "class_map_version": "plantdoc25-v1",
+  "notes": "All 25 PlantDoc_compact leaf classes as separate labels. Tomato class codes align with knowledge_base.json.",
+  "classes": [
+    {"index": 0, "code": "apple_healthy", "display_name": "Apple — Healthy", "is_healthy": true, "plantdoc": ["Apple leaf"]},
+    {"index": 1, "code": "apple_rust", "display_name": "Apple — Rust", "is_healthy": false, "plantdoc": ["Apple rust leaf"]},
+    {"index": 2, "code": "apple_scab", "display_name": "Apple — Scab", "is_healthy": false, "plantdoc": ["Apple Scab Leaf"]},
+    {"index": 3, "code": "bell_pepper_healthy", "display_name": "Bell Pepper — Healthy", "is_healthy": true, "plantdoc": ["Bell_pepper leaf"]},
+    {"index": 4, "code": "bell_pepper_leaf_spot", "display_name": "Bell Pepper — Leaf Spot", "is_healthy": false, "plantdoc": ["Bell_pepper leaf spot"]},
+    {"index": 5, "code": "blueberry_healthy", "display_name": "Blueberry — Healthy", "is_healthy": true, "plantdoc": ["Blueberry leaf"]},
+    {"index": 6, "code": "cherry_healthy", "display_name": "Cherry — Healthy", "is_healthy": true, "plantdoc": ["Cherry leaf"]},
+    {"index": 7, "code": "corn_gray_leaf_spot", "display_name": "Corn — Gray Leaf Spot", "is_healthy": false, "plantdoc": ["Corn Gray leaf spot"]},
+    {"index": 8, "code": "corn_leaf_blight", "display_name": "Corn — Leaf Blight", "is_healthy": false, "plantdoc": ["Corn leaf blight"]},
+    {"index": 9, "code": "corn_rust", "display_name": "Corn — Rust", "is_healthy": false, "plantdoc": ["Corn rust leaf"]},
+    {"index": 10, "code": "peach_healthy", "display_name": "Peach — Healthy", "is_healthy": true, "plantdoc": ["Peach leaf"]},
+    {"index": 11, "code": "potato_early_blight", "display_name": "Potato — Early Blight", "is_healthy": false, "plantdoc": ["Potato leaf early blight"]},
+    {"index": 12, "code": "potato_late_blight", "display_name": "Potato — Late Blight", "is_healthy": false, "plantdoc": ["Potato leaf late blight"]},
+    {"index": 13, "code": "raspberry_healthy", "display_name": "Raspberry — Healthy", "is_healthy": true, "plantdoc": ["Raspberry leaf"]},
+    {"index": 14, "code": "soyabean_healthy", "display_name": "Soybean — Healthy", "is_healthy": true, "plantdoc": ["Soyabean leaf"]},
+    {"index": 15, "code": "squash_powdery_mildew", "display_name": "Squash — Powdery Mildew", "is_healthy": false, "plantdoc": ["Squash Powdery mildew leaf"]},
+    {"index": 16, "code": "strawberry_healthy", "display_name": "Strawberry — Healthy", "is_healthy": true, "plantdoc": ["Strawberry leaf"]},
+    {"index": 17, "code": "tomato_early_blight", "display_name": "Tomato — Early Blight", "is_healthy": false, "plantdoc": ["Tomato Early blight leaf"]},
+    {"index": 18, "code": "tomato_septoria_leaf_spot", "display_name": "Tomato — Septoria Leaf Spot", "is_healthy": false, "plantdoc": ["Tomato Septoria leaf spot"]},
+    {"index": 19, "code": "tomato_healthy", "display_name": "Tomato — Healthy", "is_healthy": true, "plantdoc": ["Tomato leaf"]},
+    {"index": 20, "code": "tomato_bacterial_spot", "display_name": "Tomato — Bacterial Spot", "is_healthy": false, "plantdoc": ["Tomato leaf bacterial spot"]},
+    {"index": 21, "code": "tomato_late_blight", "display_name": "Tomato — Late Blight", "is_healthy": false, "plantdoc": ["Tomato leaf late blight"]},
+    {"index": 22, "code": "tomato_mosaic_virus", "display_name": "Tomato — Mosaic Virus", "is_healthy": false, "plantdoc": ["Tomato leaf mosaic virus"]},
+    {"index": 23, "code": "tomato_yellow_leaf_curl_virus", "display_name": "Tomato — Yellow Leaf Curl Virus", "is_healthy": false, "plantdoc": ["Tomato leaf yellow virus"]},
+    {"index": 24, "code": "tomato_leaf_mold", "display_name": "Tomato — Leaf Mold", "is_healthy": false, "plantdoc": ["Tomato mold leaf"]}
+  ]
+}

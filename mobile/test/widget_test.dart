@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cropcare/core/config.dart';
 import 'package:cropcare/core/strings.dart';
-import 'package:cropcare/domain/decision_engine.dart';
+import 'package:cropcare/data/local_db.dart';
 import 'package:cropcare/domain/knowledge_base.dart';
 import 'package:cropcare/domain/label_map.dart';
 import 'package:cropcare/ml/abstention.dart';
+import 'package:cropcare/ml/ai_vision.dart';
 import 'package:cropcare/ml/image_quality.dart';
 import 'package:cropcare/ml/preprocess.dart';
 import 'package:image/image.dart' as img;
@@ -27,7 +29,6 @@ void main() {
     expect(ok.topIndex, 1);
     expect(confidenceTierOf(confidence: 0.85, abstained: false, probabilities: probs), ConfidenceTier.high);
 
-    // Visually similar classes -> medium confidence
     final similarProbs = [0.35, 0.48, 0.17];
     expect(confidenceTierOf(confidence: 0.58, abstained: false, probabilities: similarProbs), ConfidenceTier.medium);
 
@@ -39,67 +40,99 @@ void main() {
     final top = topKPredictions(probs, k: 2);
     expect(top.length, 2);
     expect(top.first.$1, 1);
-
-    // 11th class (index 10) "not_a_tomato_leaf" must always abstain cleanly
-    final probs11 = [0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.80];
-    final nonLeaf = decideAbstention(probs11, 0.7, goodQuality);
-    expect(nonLeaf.abstained, true);
-    expect(nonLeaf.topIndex, 10);
-    expect(nonLeaf.reason, 'not_a_tomato_leaf');
-    expect(S.abstainReasons.containsKey('not_a_tomato_leaf'), true);
   });
 
-  test('LabelMap and DecisionEngine work consistently', () {
-    final labels = LabelMap(
-      cropCode: 'tomato',
-      displayName: 'Tomato',
-      version: 'tomato-v1',
-      classes: const [
-        LabelClass(0, 'tomato_healthy', 'Healthy', true),
-        LabelClass(1, 'tomato_late_blight', 'Late blight', false),
-      ],
-    );
-    expect(
-      DecisionEngine.diagnosisState(
-        hasScan: true,
-        abstained: false,
-        predictedClass: 'tomato_healthy',
-        labels: labels,
-      ),
-      'healthy',
-    );
-    expect(
-      DecisionEngine.diagnosisState(
-        hasScan: true,
-        abstained: false,
-        predictedClass: 'tomato_late_blight',
-        labels: labels,
-      ),
-      'disease',
-    );
+  test('25-class PlantDoc label map and KnowledgeBase coverage behave cleanly', () {
+    final lmRaw = File('assets/shared/label_map_plantdoc.json').readAsStringSync();
+    final lm = LabelMap.fromJson(jsonDecode(lmRaw) as Map<String, dynamic>);
+    expect(lm.classes.length, 25);
+
+    final kbRaw = File('assets/shared/knowledge_base.json').readAsStringSync();
+    final kb = KnowledgeBase.fromJson(jsonDecode(kbRaw) as Map<String, dynamic>);
+    // Tomato disease has KB treatment
+    expect(kb.byCode('tomato_early_blight'), isNotNull);
+    // Non-tomato PlantDoc crop is intentionally not in tomato KB (no invented treatment)
+    expect(kb.byCode('apple_scab'), isNull);
     expect(S.appName, 'CropCare AI');
   });
 
-  test('KnowledgeBase offline RAG resolves active diagnosis and follow-up', () {
-    final raw = File('assets/shared/knowledge_base.json').readAsStringSync();
-    final kb = KnowledgeBase.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-
-    final ans = kb.answerOffline(
-      message: 'How can I treat it?',
+  test('AI scan confirmation returns Not confirmed on disagreement or uncertainty', () {
+    final scan = ScanRecord(
+      clientId: 's1',
+      cropCode: 'plantdoc',
+      imagePath: '',
       predictedClass: 'tomato_early_blight',
-      confidence: 0.82,
+      confidence: 0.86,
       abstained: false,
+      qualityFlags: const [],
+      probabilities: const [0.04, 0.86, 0.10],
+      modelVersion: 'test',
+      capturedAt: DateTime.now().toUtc(),
     );
-    expect(ans.topic, 'tomato_early_blight');
-    expect(ans.reply.contains('Treatment'), true);
-    expect(ans.sources.isNotEmpty, true);
 
-    final uncertain = kb.answerOffline(
-      message: 'What disease is this?',
-      abstained: true,
-      confidence: 0.32,
+    // Agree + confident
+    final agreed = evaluateConfirmation(
+      scan: scan,
+      mlTier: ConfidenceTier.high,
+      ai: const AiOpinion(
+        status: 'ok',
+        crop: 'Tomato',
+        condition: 'Early Blight',
+        matchedClassCode: 'tomato_early_blight',
+        confidence: 'high',
+        agreesWithMl: true,
+      ),
     );
-    expect(uncertain.topic, 'uncertain_diagnosis');
+    expect(agreed.confirmed, true);
+
+    // Disagree -> Not confirmed
+    final disagreed = evaluateConfirmation(
+      scan: scan,
+      mlTier: ConfidenceTier.high,
+      ai: const AiOpinion(
+        status: 'ok',
+        crop: 'Potato',
+        condition: 'Late Blight',
+        matchedClassCode: 'potato_late_blight',
+        confidence: 'high',
+        agreesWithMl: false,
+      ),
+    );
+    expect(disagreed.confirmed, false);
+    expect(disagreed.headline, 'Not confirmed');
+
+    // AI unsure -> Not confirmed
+    final aiUnsure = evaluateConfirmation(
+      scan: scan,
+      mlTier: ConfidenceTier.high,
+      ai: const AiOpinion(
+        status: 'ok',
+        crop: 'Tomato',
+        condition: 'Early Blight',
+        matchedClassCode: 'tomato_early_blight',
+        confidence: 'low',
+        agreesWithMl: true,
+      ),
+    );
+    expect(aiUnsure.confirmed, false);
+    expect(aiUnsure.headline, 'Not confirmed');
+
+    // AI offline/error -> ML scanning still works
+    final aiOffline = evaluateConfirmation(
+      scan: scan,
+      mlTier: ConfidenceTier.high,
+      ai: const AiOpinion(status: 'error', error: 'Offline'),
+    );
+    expect(aiOffline.confirmed, true);
+  });
+
+  test('Private LAN HTTP allowed in release mode while public HTTP stays blocked', () {
+    expect(AppConfig.isAllowedServerUrl('https://api.example.com', releaseMode: true), true);
+    expect(AppConfig.isAllowedServerUrl('http://172.21.161.176:8000', releaseMode: true), true);
+    expect(AppConfig.isAllowedServerUrl('http://192.168.1.42:8000', releaseMode: true), true);
+    expect(AppConfig.isAllowedServerUrl('http://10.0.0.5:8000', releaseMode: true), true);
+    expect(AppConfig.isAllowedServerUrl('http://public-site.com:8000', releaseMode: true), false);
+    expect(AppConfig.isAllowedServerUrl('http://public-site.com:8000', releaseMode: false), true);
   });
 
   test('Antialiased preprocess produces expected NHWC tensor shape and values', () {
@@ -117,7 +150,6 @@ void main() {
       std: const [0.229, 0.224, 0.225],
     );
     expect(tensor.length, 224 * 224 * 3);
-    // Uniform gray (128/255 = 0.50196) should normalize cleanly without aliasing
     final expectedR = (128.0 / 255.0 - 0.485) / 0.229;
     expect((tensor[0] - expectedR).abs() < 0.01, true);
   });

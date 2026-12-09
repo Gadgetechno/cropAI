@@ -48,8 +48,10 @@ final forecastProvider = FutureProvider.autoDispose.family<Cached<Forecast>, Str
     (ref, farmId) => ref.watch(repoProvider).forecast(farmId));
 
 /// Calling this also lets the server raise early-warning alerts from live weather.
-final riskProvider = FutureProvider.autoDispose.family<Cached<RiskResult>, String>(
-    (ref, farmId) => ref.watch(repoProvider).risk(farmId, cropCode: ref.watch(servicesProvider).labels.cropCode));
+final riskProvider = FutureProvider.autoDispose.family<Cached<RiskResult>, String>((ref, farmId) {
+  final crop = ref.watch(servicesProvider).labels.cropCode;
+  return ref.watch(repoProvider).risk(farmId, cropCode: crop == 'plantdoc' ? 'tomato' : crop);
+});
 
 final alertsProvider = FutureProvider.autoDispose<Cached<List<AlertItem>>>((ref) async {
   if (!_signedIn(ref)) return Cached<List<AlertItem>>(const [], DateTime.now());

@@ -21,6 +21,7 @@ class ScanRecord {
     required this.capturedAt,
     this.syncedAt,
     this.syncError,
+    this.aiOpinionJson,
   });
 
   final String clientId;
@@ -37,6 +38,7 @@ class ScanRecord {
   final DateTime capturedAt;
   final DateTime? syncedAt;
   final String? syncError;
+  final String? aiOpinionJson;
 
   bool get pendingSync => syncedAt == null && syncError == null;
 
@@ -55,6 +57,7 @@ class ScanRecord {
         'captured_at': capturedAt.toUtc().toIso8601String(),
         'synced_at': syncedAt?.toUtc().toIso8601String(),
         'sync_error': syncError,
+        'ai_opinion': aiOpinionJson,
       };
 
   factory ScanRecord.fromRow(Map<String, Object?> r) => ScanRecord(
@@ -72,6 +75,7 @@ class ScanRecord {
         capturedAt: DateTime.parse(r['captured_at']! as String),
         syncedAt: r['synced_at'] == null ? null : DateTime.parse(r['synced_at']! as String),
         syncError: r['sync_error'] as String?,
+        aiOpinionJson: r['ai_opinion'] as String?,
       );
 
   /// Payload for POST /api/v1/diagnoses/sync. Photos are never uploaded; an abstained scan sends no class.
@@ -98,7 +102,7 @@ class LocalDb {
   static Future<LocalDb> open([String? path]) async {
     final db = await openDatabase(
       path ?? p.join(await getDatabasesPath(), 'cropcare.db'),
-      version: 1,
+      version: 2,
       onCreate: (db, _) async {
         await db.execute('''
 CREATE TABLE scans (
@@ -115,10 +119,16 @@ CREATE TABLE scans (
   model_version TEXT NOT NULL,
   captured_at TEXT NOT NULL,
   synced_at TEXT,
-  sync_error TEXT
+  sync_error TEXT,
+  ai_opinion TEXT
 )''');
         await db.execute('CREATE INDEX ix_scans_captured ON scans(captured_at)');
         await db.execute('CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, saved_at TEXT NOT NULL)');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE scans ADD COLUMN ai_opinion TEXT');
+        }
       },
     );
     return LocalDb(db);
@@ -146,6 +156,9 @@ CREATE TABLE scans (
 
   Future<void> markRejected(String clientId, String error) =>
       _db.update('scans', {'sync_error': error}, where: 'client_id = ?', whereArgs: [clientId]);
+
+  Future<void> saveAiOpinion(String clientId, String jsonStr) =>
+      _db.update('scans', {'ai_opinion': jsonStr}, where: 'client_id = ?', whereArgs: [clientId]);
 
   Future<void> deleteScan(String clientId) => _db.delete('scans', where: 'client_id = ?', whereArgs: [clientId]);
 

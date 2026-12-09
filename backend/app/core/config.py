@@ -1,8 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 DEV_SIGNING_KEY = "dev-only-insecure-signing-key-change-me-000000"
@@ -31,6 +32,21 @@ class Settings(BaseSettings):
 
     fcm_credentials_file: str = ""
     cors_origins: list[str] = []
+    google_client_ids: Annotated[list[str], NoDecode] = []
+
+    @field_validator("google_client_ids", mode="before")
+    @classmethod
+    def _parse_google_ids(cls, v: object) -> list[str]:
+        if v is None or v == "":
+            return []
+        if isinstance(v, str):
+            s = v.strip()
+            if s.startswith("["):
+                import json
+
+                return [str(x).strip() for x in json.loads(s) if str(x).strip()]
+            return [x.strip() for x in s.split(",") if x.strip()]
+        return [str(x).strip() for x in v if str(x).strip()]  # type: ignore[union-attr]
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

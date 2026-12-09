@@ -9,6 +9,8 @@ import '../core/strings.dart';
 import '../core/theme.dart';
 import '../data/local_db.dart';
 import '../domain/knowledge_base.dart';
+import '../ml/abstention.dart';
+import '../ml/ai_vision.dart';
 
 class _ChatMsg {
   const _ChatMsg({
@@ -106,7 +108,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
     final services = ref.read(servicesProvider);
     final signedIn = ref.read(sessionProvider).signedIn;
-    final predClass = (scan == null || scan.abstained) ? null : scan.predictedClass;
+    final aiOp = AiOpinion.tryDecode(scan?.aiOpinionJson);
+    final notConfirmed = scan != null &&
+        !evaluateConfirmation(
+          scan: scan,
+          mlTier: confidenceTierOf(
+            confidence: scan.confidence,
+            abstained: scan.abstained,
+            probabilities: scan.probabilities,
+          ),
+          ai: aiOp,
+        ).confirmed;
+    final effectiveAbstained = scan == null ? null : (scan.abstained || notConfirmed);
+    final predClass = (scan == null || effectiveAbstained == true) ? null : scan.predictedClass;
 
     _ChatMsg reply;
     if (signedIn) {
@@ -116,7 +130,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           cropCode: services.labels.cropCode,
           predictedClass: predClass,
           confidence: scan?.confidence,
-          abstained: scan?.abstained,
+          abstained: effectiveAbstained,
           riskLevel: riskState == 'unavailable' ? null : riskState,
           history: history,
         );
@@ -139,7 +153,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           cropCode: services.labels.cropCode,
           predictedClass: predClass,
           confidence: scan?.confidence,
-          abstained: scan?.abstained,
+          abstained: effectiveAbstained,
           riskLevel: riskState,
           history: history,
         );
@@ -159,7 +173,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         cropCode: services.labels.cropCode,
         predictedClass: predClass,
         confidence: scan?.confidence,
-        abstained: scan?.abstained,
+        abstained: effectiveAbstained,
         riskLevel: riskState,
         history: history,
       );

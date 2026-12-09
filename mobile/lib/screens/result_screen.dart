@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../core/theme.dart';
 import '../data/local_db.dart';
 import '../domain/knowledge_base.dart';
 import '../ml/abstention.dart';
+import '../ml/ai_vision.dart';
 
 class ResultScreen extends ConsumerWidget {
   const ResultScreen({super.key, required this.scanId});
@@ -24,20 +26,79 @@ class ResultScreen extends ConsumerWidget {
       body: scanAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
-        data: (scan) => scan == null ? const Center(child: Text('Scan not found')) : _ResultBody(scan: scan, ref: ref),
+        data: (scan) => scan == null ? const Center(child: Text('Scan not found')) : _ResultBody(scan: scan),
       ),
     );
   }
 }
 
-class _ResultBody extends StatelessWidget {
-  const _ResultBody({required this.scan, required this.ref});
+class _ResultBody extends ConsumerStatefulWidget {
+  const _ResultBody({required this.scan});
   final ScanRecord scan;
-  final WidgetRef ref;
+
+  @override
+  ConsumerState<_ResultBody> createState() => _ResultBodyState();
+}
+
+class _ResultBodyState extends ConsumerState<_ResultBody> {
+  AiOpinion? _aiOpinion;
+  bool _aiLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _aiOpinion = AiOpinion.tryDecode(widget.scan.aiOpinionJson);
+    if (_aiOpinion == null) {
+      Future.microtask(_runAiCheck);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ResultBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scan.aiOpinionJson != widget.scan.aiOpinionJson && widget.scan.aiOpinionJson != null) {
+      _aiOpinion = AiOpinion.tryDecode(widget.scan.aiOpinionJson);
+    }
+  }
+
+  Future<void> _runAiCheck() async {
+    final services = ref.read(servicesProvider);
+    if (!services.aiVision.isConfigured || _aiLoading) return;
+    final imgFile = File(widget.scan.imagePath);
+    if (!imgFile.existsSync()) return;
+
+    setState(() => _aiLoading = true);
+    try {
+      final bytes = await imgFile.readAsBytes();
+      final opinion = await services.aiVision.analyzeLeaf(
+        imageBytes: bytes,
+        scan: widget.scan,
+        labels: services.labels,
+      );
+      if (opinion.isOk) {
+        await services.db.saveAiOpinion(widget.scan.clientId, jsonEncode(opinion.toJson()));
+        ref.read(scansVersionProvider.notifier).state++;
+      }
+      if (mounted) {
+        setState(() {
+          _aiOpinion = opinion;
+          _aiLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _aiOpinion = const AiOpinion(status: 'error', error: 'AI scan unavailable offline.');
+          _aiLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final services = ref.watch(servicesProvider);
+    final scan = widget.scan;
     final labels = services.labels;
     final tier = confidenceTierOf(
       confidence: scan.confidence,
@@ -46,14 +107,22 @@ class _ResultBody extends StatelessWidget {
     );
     final isHealthy = labels.byCode(scan.predictedClass)?.isHealthy ?? false;
     final diseaseName = labels.displayNameOf(scan.predictedClass);
-    final info = tier == ConfidenceTier.low ? null : services.knowledgeBase.byCode(scan.predictedClass);
+    final confirmation = evaluateConfirmation(scan: scan, mlTier: tier, ai: _aiOpinion);
+    final kbInfo = confirmation.confirmed ? services.knowledgeBase.byCode(scan.predictedClass) : null;
     final topK = topKPredictions(scan.probabilities, k: 3);
 
-    final (headline, badgeText, statusColor) = switch (tier) {
+    final (mlHeadline, mlBadge, mlColor) = switch (tier) {
       ConfidenceTier.low => ('Not sure — Retake photo', 'Low Confidence / Unsuitable', AppColors.riskHigh),
       ConfidenceTier.medium => ('Probable: $diseaseName', 'Moderate — Verify', AppColors.riskModerate),
-      ConfidenceTier.high => (diseaseName, isHealthy ? 'Healthy — High Confidence' : 'High Confidence', isHealthy ? AppColors.green : AppColors.riskHigh),
+      ConfidenceTier.high => (
+          diseaseName,
+          isHealthy ? 'Healthy — High Confidence' : 'High Confidence',
+          isHealthy ? AppColors.green : AppColors.riskHigh,
+        ),
     };
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? const Color(0xFF94A3B8) : AppColors.neutral;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -63,11 +132,65 @@ class _ResultBody extends StatelessWidget {
           if (File(scan.imagePath).existsSync())
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.file(File(scan.imagePath), height: 220, fit: BoxFit.cover),
+              child: Image.file(File(scan.imagePath), height: 210, fit: BoxFit.cover),
             ),
           const SizedBox(height: 14),
 
-          // Main Diagnosis Card
+          // Confirmation Status Banner (shown clearly when Not confirmed or when AI ran)
+          if (!_aiLoading && !confirmation.confirmed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.riskHigh.withAlpha(24),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.riskHigh, width: 1.5),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: AppColors.riskHigh, size: 26),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          confirmation.headline,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.riskHigh),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(confirmation.reason, style: const TextStyle(fontSize: 13.5, height: 1.35)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (!_aiLoading && _aiOpinion?.isOk == true && confirmation.confirmed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.green.withAlpha(22),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.green),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified, color: AppColors.green),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${confirmation.headline} — ${confirmation.reason}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          // 1. ON-DEVICE RESULT CARD (separate from AI opinion)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -77,22 +200,31 @@ class _ResultBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: statusColor.withAlpha(45),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: statusColor.withAlpha(180)),
-                  ),
-                  child: Text(badgeText, style: const TextStyle(color: AppColors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                Row(
+                  children: [
+                    const Text(
+                      'ON-DEVICE RESULT',
+                      style: TextStyle(color: AppColors.cyan, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.7),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: mlColor.withAlpha(45),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: mlColor.withAlpha(180)),
+                      ),
+                      child: Text(mlBadge, style: const TextStyle(color: AppColors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Text(headline, style: const TextStyle(color: AppColors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                Text(mlHeadline, style: const TextStyle(color: AppColors.white, fontSize: 21, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Model Confidence', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13)),
+                    const Text('TFLite Confidence', style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13)),
                     Text('${(scan.confidence * 100).toStringAsFixed(1)}%',
                         style: const TextStyle(color: AppColors.neonLime, fontWeight: FontWeight.w700, fontSize: 16)),
                   ],
@@ -111,8 +243,88 @@ class _ResultBody extends StatelessWidget {
             ),
           ),
 
+          // 2. AI OPINION CARD (completely separate; EXIF stripped; never invents dosages)
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome, color: AppColors.green, size: 19),
+                      const SizedBox(width: 8),
+                      const Text('AI OPINION', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                      const Spacer(),
+                      if (_aiLoading)
+                        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      else if (_aiOpinion?.isOk == true)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: _aiOpinion!.isUnsure
+                                ? AppColors.riskModerate.withAlpha(30)
+                                : (confirmation.confirmed ? AppColors.greenSoft : AppColors.riskHigh.withAlpha(25)),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            _aiOpinion!.isUnsure
+                                ? 'Unsure'
+                                : (confirmation.confirmed ? 'Agrees' : 'Disagrees'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _aiOpinion!.isUnsure
+                                  ? AppColors.riskModerate
+                                  : (confirmation.confirmed ? AppColors.forest : AppColors.riskHigh),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_aiLoading)
+                    Text('Analyzing EXIF-stripped leaf photo with AI vision...', style: TextStyle(color: muted, fontSize: 13))
+                  else if (_aiOpinion == null || !_aiOpinion!.isOk)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _aiOpinion?.error ?? 'AI check skipped or offline — on-device ML still works.',
+                            style: TextStyle(color: muted, fontSize: 13),
+                          ),
+                        ),
+                        if (services.aiVision.isConfigured)
+                          TextButton(onPressed: _runAiCheck, child: const Text('Retry')),
+                      ],
+                    )
+                  else ...[
+                    Text(
+                      '${_aiOpinion!.crop ?? 'Unknown crop'} — ${_aiOpinion!.condition ?? 'Uncertain'}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'AI certainty: ${_aiOpinion!.confidence.toUpperCase()}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
+                    ),
+                    if (_aiOpinion!.summary != null && _aiOpinion!.summary!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(_aiOpinion!.summary!, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+                    ],
+                    for (final obs in _aiOpinion!.observations) ...[
+                      const SizedBox(height: 4),
+                      _Bullet(obs),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ),
+
           if (tier == ConfidenceTier.low) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Card(
               color: AppColors.riskModerate.withAlpha(18),
               child: Padding(
@@ -120,11 +332,11 @@ class _ResultBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Not sure — Please retake photo', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.riskModerate)),
+                    const Text('Retake Recommended', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.riskModerate)),
                     const SizedBox(height: 6),
                     Text(
                       S.abstainReasons[scan.abstainReason] ??
-                          'Model confidence is below the reliability threshold. Do not rely on a guess — retake a clear, well-lit photo of a single leaf.',
+                          'Model confidence is below the reliability threshold. Retake a clear, well-lit photo of a single leaf.',
                       style: const TextStyle(fontSize: 13.5),
                     ),
                     const SizedBox(height: 12),
@@ -148,36 +360,28 @@ class _ResultBody extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('Image Quality Flags', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: scan.qualityFlags
-                          .map((f) => Chip(
-                                label: Text(S.qualityFlags[f] ?? f, style: const TextStyle(fontSize: 12)),
-                                avatar: const Icon(Icons.warning_amber, size: 16),
-                              ))
-                          .toList(),
-                    ),
+                    const SizedBox(height: 6),
+                    for (final f in scan.qualityFlags)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text('• ${S.qualityFlags[f] ?? f}', style: const TextStyle(fontSize: 13)),
+                      ),
                   ],
                 ),
               ),
             ),
           ],
 
-          // Alternative Predictions
+          // Top-3 Differential Breakdown
           if (topK.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      tier == ConfidenceTier.medium ? 'Top Differential Predictions (Visually Similar)' : 'Top Model Predictions',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-                    ),
+                    const Text('Top 3 On-Device Classes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
                     const SizedBox(height: 10),
                     for (final (idx, prob) in topK)
                       Padding(
@@ -187,9 +391,7 @@ class _ResultBody extends StatelessWidget {
                             Expanded(
                               flex: 4,
                               child: Text(
-                                idx < labels.codes.length
-                                    ? labels.displayNameOf(labels.codes[idx])
-                                    : (idx == 10 ? 'Not a tomato leaf' : 'Class $idx'),
+                                idx < labels.codes.length ? labels.displayNameOf(labels.codes[idx]) : 'Class $idx',
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                               ),
                             ),
@@ -197,7 +399,7 @@ class _ResultBody extends StatelessWidget {
                               flex: 4,
                               child: LinearProgressIndicator(
                                 value: prob.clamp(0, 1),
-                                backgroundColor: AppColors.greenSoft,
+                                backgroundColor: isDark ? Colors.white12 : AppColors.greenSoft,
                                 color: idx == topK.first.$1 ? AppColors.green : AppColors.neutral,
                               ),
                             ),
@@ -216,35 +418,66 @@ class _ResultBody extends StatelessWidget {
             ),
           ],
 
-          // Evidence-Grounded A-E Breakdown
-          if (info != null) ...[
-            const SizedBox(height: 10),
+          // Treatment strictly from knowledge_base.json (never AI-invented dosages)
+          if (confirmation.confirmed && kbInfo != null) ...[
+            const SizedBox(height: 8),
             _SectionCard(title: 'A. Symptoms & Overview', icon: Icons.visibility_outlined, children: [
-              Text(info.overview, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+              Text(kbInfo.overview, style: const TextStyle(fontSize: 13.5, height: 1.4)),
               const SizedBox(height: 8),
-              for (final s in info.symptoms) _Bullet(s),
+              for (final s in kbInfo.symptoms) _Bullet(s),
             ]),
             _SectionCard(title: 'B. Causes & Spread', icon: Icons.biotech_outlined, children: [
-              _Bullet('Causal Agent: ${info.causalAgent} (${info.causalType})'),
-              _Bullet('Conditions: ${info.environmentalConditions}'),
-              _Bullet('Spread: ${info.spread}'),
+              _Bullet('Causal Agent: ${kbInfo.causalAgent} (${kbInfo.causalType})'),
+              _Bullet('Conditions: ${kbInfo.environmentalConditions}'),
+              _Bullet('Spread: ${kbInfo.spread}'),
             ]),
-            _SectionCard(title: 'C. Treatment & Management', icon: Icons.healing_outlined, children: [
-              for (final x in [...info.cropManagement, ...info.biologicalOrCultural]) _Bullet(x),
-              _Bullet('Precautions: ${info.precautions}'),
+            _SectionCard(title: 'C. Treatment & Management (KB)', icon: Icons.healing_outlined, children: [
+              for (final x in [...kbInfo.cropManagement, ...kbInfo.biologicalOrCultural]) _Bullet(x),
+              _Bullet('Precautions: ${kbInfo.precautions}'),
             ]),
             _SectionCard(title: 'D. Prevention', icon: Icons.shield_outlined, children: [
-              _Bullet('Crop Rotation: ${info.cropRotation}'),
-              _Bullet('Sanitation: ${info.sanitation}'),
-              _Bullet('Irrigation: ${info.irrigation}'),
-              _Bullet('Resistant Varieties: ${info.resistantVarieties}'),
+              _Bullet('Crop Rotation: ${kbInfo.cropRotation}'),
+              _Bullet('Sanitation: ${kbInfo.sanitation}'),
+              _Bullet('Irrigation: ${kbInfo.irrigation}'),
+              _Bullet('Resistant Varieties: ${kbInfo.resistantVarieties}'),
             ]),
             _SectionCard(title: 'E. Recommended Next Steps', icon: Icons.assignment_turned_in_outlined, children: [
-              _Bullet('Immediate: ${info.immediateAction}'),
-              _Bullet('Long-term: ${info.longTermAction}'),
-              _Bullet('Consult Expert: ${info.expertTrigger}'),
+              _Bullet('Immediate: ${kbInfo.immediateAction}'),
+              _Bullet('Long-term: ${kbInfo.longTermAction}'),
+              _Bullet('Consult Expert: ${kbInfo.expertTrigger}'),
             ]),
-            _SourcesCard(sources: info.sources),
+            _SourcesCard(sources: kbInfo.sources),
+          ] else if (confirmation.confirmed && kbInfo == null && !scan.abstained) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.info_outline, color: AppColors.riskModerate),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Crop Not Covered in Treatment Knowledge Base',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Verified treatment guidance in knowledge_base.json currently covers Tomato conditions only, '
+                      'and CropCare AI does not invent chemical dosages from the AI model. '
+                      'Consult a local agricultural extension officer or Krishi Vigyan Kendra (KVK) for $diseaseName.',
+                      style: TextStyle(fontSize: 13, height: 1.4, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
 
           const SizedBox(height: 14),

@@ -10,11 +10,13 @@ import '../data/sync_service.dart';
 import '../domain/decision_engine.dart';
 import '../domain/knowledge_base.dart';
 import '../domain/label_map.dart';
+import '../ml/ai_vision.dart';
 import '../ml/classifier.dart';
 
 const prefOnboardingDone = 'onboarding_done';
 const prefGuestMode = 'guest_mode';
 const prefSelectedFarm = 'selected_farm_id';
+const prefServerBaseUrl = 'server_base_url';
 
 /// Everything the app needs at runtime, created once during the splash screen.
 class AppServices {
@@ -25,6 +27,7 @@ class AppServices {
     required this.api,
     required this.repo,
     required this.classifier,
+    required this.aiVision,
     required this.labels,
     required this.decisions,
     required this.knowledgeBase,
@@ -38,6 +41,7 @@ class AppServices {
   final ApiClient api;
   final Repository repo;
   final Classifier classifier;
+  final AiVisionService aiVision;
   final LabelMap labels;
   final DecisionEngine decisions;
   final KnowledgeBase knowledgeBase;
@@ -67,14 +71,15 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
   final prefs = await SharedPreferences.getInstance();
   final db = await LocalDb.open();
   final tokens = TokenStore();
-  final api = ApiClient(tokens);
-  final labels = await LabelMap.loadFromAssets(AppConfig.defaultCropCode);
+  final savedUrl = prefs.getString(prefServerBaseUrl);
+  final api = ApiClient(tokens, baseUrl: (savedUrl != null && savedUrl.trim().isNotEmpty) ? savedUrl : null);
+  var classifier = await Classifier.load();
+  final cropToLoad = classifier.meta.cropCode.isNotEmpty ? classifier.meta.cropCode : AppConfig.defaultCropCode;
+  final labels = await LabelMap.loadFromAssets(cropToLoad);
   final decisions = await DecisionEngine.loadFromAssets();
   final knowledgeBase = await KnowledgeBase.loadFromAssets();
-  var classifier = await Classifier.load();
-  final expected11 = [...labels.codes, 'not_a_tomato_leaf'];
-  if (!listEquals(classifier.meta.labels, labels.codes) &&
-      !listEquals(classifier.meta.labels, expected11)) {
+  final aiVision = AiVisionService();
+  if (!listEquals(classifier.meta.labels, labels.codes)) {
     classifier = Classifier.disabled(
         classifier, 'The installed model uses different labels from the app (${classifier.meta.modelVersion}).');
   }
@@ -86,6 +91,7 @@ final bootstrapProvider = FutureProvider<AppServices>((ref) async {
     api: api,
     repo: Repository(db, api),
     classifier: classifier,
+    aiVision: aiVision,
     labels: labels,
     decisions: decisions,
     knowledgeBase: knowledgeBase,

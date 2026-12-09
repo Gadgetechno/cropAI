@@ -19,6 +19,15 @@ def test_label_map_include_rejection():
     assert lm11.codes[10] == "not_a_tomato_leaf"
 
 
+def test_label_map_plantdoc_25_classes():
+    path = Path(__file__).resolve().parents[2] / "shared" / "label_map_plantdoc.json"
+    lm25 = load_label_map(path, include_rejection=False)
+    assert lm25.num_classes == 25
+    assert lm25.crop_code == "plantdoc"
+    assert "apple_healthy" in lm25.codes
+    assert "tomato_early_blight" in lm25.codes
+
+
 def test_manifest_dataset_applies_exif_orientation(tmp_path):
     # Create a 40x20 image (top red, bottom blue) saved as 20x40 with EXIF orientation 6 (90 deg CW).
     raw = Image.new("RGB", (20, 40), (255, 0, 0))

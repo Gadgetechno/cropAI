@@ -25,11 +25,9 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient(this._tokens, {String? baseUrl, Dio? dio})
-      : _dio = dio ?? Dio(),
-        _insecure = kReleaseMode && !(baseUrl ?? AppConfig.apiBaseUrl).startsWith('https://') {
+  ApiClient(this._tokens, {String? baseUrl, Dio? dio}) : _dio = dio ?? Dio() {
+    _setUrl(baseUrl ?? AppConfig.apiBaseUrl);
     _dio.options
-      ..baseUrl = '${baseUrl ?? AppConfig.apiBaseUrl}/api/v1'
       ..connectTimeout = const Duration(seconds: 10)
       ..sendTimeout = const Duration(seconds: 20)
       ..receiveTimeout = const Duration(seconds: 20);
@@ -42,14 +40,26 @@ class ApiClient {
 
   final Dio _dio;
   final TokenStore _tokens;
-  final bool _insecure;
+  late String _rawBaseUrl;
+  late bool _insecure;
+
+  String get currentBaseUrl => _rawBaseUrl;
+
+  void updateBaseUrl(String baseUrl) => _setUrl(baseUrl);
+
+  void _setUrl(String raw) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'/+$'), '');
+    _rawBaseUrl = cleaned;
+    _insecure = !AppConfig.isAllowedServerUrl(cleaned, releaseMode: kReleaseMode);
+    _dio.options.baseUrl = '$cleaned/api/v1';
+  }
 
   /// Called when an authenticated request is rejected with 401 (expired or revoked token).
   void Function()? onUnauthorized;
 
   Future<dynamic> _req(String method, String path, {Object? body, Map<String, dynamic>? query}) async {
     if (_insecure) {
-      throw ApiException('This release build has no HTTPS server configured (API_BASE_URL).');
+      throw ApiException('Public non-HTTPS URLs are not allowed in release builds. Use HTTPS or a local Wi-Fi IP.');
     }
     try {
       final r = await _dio.request<dynamic>(path, data: body, queryParameters: query, options: Options(method: method));
@@ -82,6 +92,9 @@ class ApiClient {
 
   Future<String> login(String email, String password) async =>
       _map(await _req('POST', '/auth/login', body: {'email': email, 'password': password}))['access_token'] as String;
+
+  Future<String> loginWithGoogle(String idToken) async =>
+      _map(await _req('POST', '/auth/google', body: {'id_token': idToken}))['access_token'] as String;
 
   Future<Map<String, dynamic>> me() async => _map(await _req('GET', '/me'));
   Future<Map<String, dynamic>> updateMe(Map<String, dynamic> changes) async =>

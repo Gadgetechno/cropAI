@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
+import '../core/config.dart';
+import '../data/api_client.dart';
 import '../data/push.dart';
 import 'providers.dart';
 import 'router.dart';
@@ -38,6 +41,32 @@ class SessionController extends Notifier<Session> {
 
   Future<void> register(String name, String email, String password) async {
     final token = await _s.api.register(email.trim(), password, name.trim());
+    await _signedIn(token);
+  }
+
+  Future<void> signInWithGoogle() async {
+    final webId = AppConfig.googleWebClientId.trim();
+    if (webId.isEmpty) {
+      throw ApiException(
+        'Google sign-in requires GOOGLE_WEB_CLIENT_ID in secrets.json (your Web OAuth Client ID from Google Cloud Console).',
+      );
+    }
+    final google = GoogleSignIn(
+      scopes: const ['email', 'profile'],
+      serverClientId: webId,
+    );
+    final account = await google.signIn();
+    if (account == null) {
+      throw ApiException('Google sign-in was cancelled.');
+    }
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw ApiException(
+        'Google did not return an ID token. Check that your Android OAuth client (package + SHA-1) and Web Client ID belong to the same project.',
+      );
+    }
+    final token = await _s.api.loginWithGoogle(idToken);
     await _signedIn(token);
   }
 

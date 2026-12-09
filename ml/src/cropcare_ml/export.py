@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import torch
 import yaml
-from PIL import Image
+from PIL import Image, ImageOps
 
 from cropcare_ml.data import IMAGENET_MEAN, IMAGENET_STD, eval_transform
 from cropcare_ml.labels import load_label_map
@@ -73,7 +73,7 @@ def main() -> None:
     batch = []
     for p in sample["path"]:
         with Image.open(p) as im:
-            batch.append(tf(im.convert("RGB")).permute(1, 2, 0).numpy())
+            batch.append(tf(ImageOps.exif_transpose(im).convert("RGB")).permute(1, 2, 0).numpy())
     x = np.stack(batch).astype(np.float32)
     with torch.no_grad():
         ref = model(torch.from_numpy(x)).numpy()

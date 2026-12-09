@@ -12,6 +12,8 @@ import '../core/strings.dart';
 import '../core/theme.dart';
 import '../data/local_db.dart';
 import '../domain/decision_engine.dart';
+import '../ml/abstention.dart';
+import '../ml/ai_vision.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -31,9 +33,20 @@ class HomeScreen extends ConsumerWidget {
     final latestScan = scans.firstOrNull;
     final hasRecent = latestScan != null &&
         DateTime.now().toUtc().difference(latestScan.capturedAt) <= AppConfig.recentScanWindow;
+    final aiOp = AiOpinion.tryDecode(latestScan?.aiOpinionJson);
+    final notConfirmed = hasRecent &&
+        !evaluateConfirmation(
+          scan: latestScan,
+          mlTier: confidenceTierOf(
+            confidence: latestScan.confidence,
+            abstained: latestScan.abstained,
+            probabilities: latestScan.probabilities,
+          ),
+          ai: aiOp,
+        ).confirmed;
     final diagState = DecisionEngine.diagnosisState(
       hasScan: hasRecent,
-      abstained: latestScan?.abstained ?? false,
+      abstained: (latestScan?.abstained ?? false) || notConfirmed,
       predictedClass: latestScan?.predictedClass,
       labels: services.labels,
     );
